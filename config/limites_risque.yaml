@@ -1,4 +1,4 @@
-risque_base: 0.01
+risque_base: 0.015
 risque_absolu: 0.015
 risque_total: 0.04
 positions_max: 4

@@ -41,7 +41,7 @@ def test_limites_risque():
         (replace(etat, sommet=1300), 1, ()),
         (replace(etat, capital_debut_jour=1040), 1, ()),
         (replace(etat, pertes_consecutives=5), 1, ()),
-        (replace(etat, pertes_consecutives=2), 6, ()),
+        (replace(etat, pertes_consecutives=2), 8, ()),
         (replace(etat, positions=(position,) * 4), 1, ()),
         (replace(etat, positions=(replace(position, risque=39),)), 2, ()),
         (replace(etat, positions=(replace(position, risque=-1),)), 2, ()),

@@ -10,10 +10,13 @@ import config as C
 
 log = logging.getLogger("robot")
 
+# Ratio risque/gain par défaut : la cible est à trois fois la distance du stop (1:3).
+TP_MULTIPLE_R_DEFAUT = 3.0
+
 
 def objectif_position(prix: float, stop: float, achat: bool, info) -> float:
-    """Place la cible à un multiple de la distance entre l'entrée et le stop."""
-    multiple = float(os.getenv("NKAP_TP_MULTIPLE_R", "1").strip() or "1")
+    """Place la cible à un multiple de la distance entre l'entrée et le stop (3R par défaut)."""
+    multiple = float(os.getenv("NKAP_TP_MULTIPLE_R", "").strip() or TP_MULTIPLE_R_DEFAUT)
     distance = prix - stop if achat else stop - prix
     pas = getattr(info, "trade_tick_size", 0) or info.point
     if not all(isfinite(v) and v > 0 for v in (prix, stop, distance, multiple, pas)):
@@ -143,6 +146,26 @@ class Courtier:
             raise ValueError(f"Stop ou marge incohérent pour {symbole}.")
         return -profit, marge
 
+    def risque_ouvert(self) -> float:
+        """Perte totale si tous les stops du robot sont touchés, dans la devise du compte.
+
+        Un stop déjà au-delà du prix d'entrée compte pour zéro. Une position sans stop
+        rend le risque inconnu, donc infini, ce qui bloque toute nouvelle entrée.
+        """
+        total = 0.0
+        for p in self.positions():
+            if not p.sl or p.sl <= 0:
+                return float("inf")
+            achat = p.type == mt5.POSITION_TYPE_BUY
+            if (p.sl >= p.price_open) if achat else (p.sl <= p.price_open):
+                continue
+            type_ordre = mt5.ORDER_TYPE_BUY if achat else mt5.ORDER_TYPE_SELL
+            resultat = mt5.order_calc_profit(type_ordre, p.symbol, p.volume, p.price_open, p.sl)
+            if resultat is None or not isfinite(resultat):
+                return float("inf")
+            total += max(0.0, -resultat)
+        return total
+
     def positions(self, symbole: str = None) -> list:
         brutes = self.positions_symbole(symbole) if symbole else mt5.positions_get()
         if brutes is None:
@@ -174,6 +197,8 @@ class Courtier:
             return False, str(erreur)
         if risque > compte.equity * C.RISQUE_PAR_TRADE:
             return False, f"perte au stop recalculée trop élevée ({risque:.2f} {compte.currency})"
+        if self.risque_ouvert() + risque > compte.equity * C.RISQUE_TOTAL:
+            return False, f"risque total engagé au-delà de {C.RISQUE_TOTAL:.0%} du capital"
         if marge > compte.margin_free:
             return False, f"marge insuffisante ({marge:.2f} {compte.currency} requise)"
         demande = {

@@ -88,8 +88,10 @@ def chercher_entree(c: Courtier, symbole: str, ligne, capital: float, envoyer: b
         if marge_min > compte.margin_free:
             volume, motif_taille = 0.0, f"marge minimale trop élevée ({marge_min:.2f} {compte.currency})"
         else:
+            disponible = capital * C.RISQUE_TOTAL - c.risque_ouvert()
             volume, motif_taille = R.taille_position(
-                capital, distance, info, perte_par_lot=perte_min / info.volume_min
+                capital, distance, info, perte_par_lot=perte_min / info.volume_min,
+                budget=disponible,
             )
     except ValueError as erreur:
         volume, motif_taille = 0.0, str(erreur)

@@ -13,7 +13,7 @@ class Modele(BaseModel):
 
 
 class Limites(Modele):
-    risque_base: float = Field(gt=0, le=0.01)
+    risque_base: float = Field(gt=0, le=0.015)
     risque_absolu: float = Field(gt=0, le=0.015)
     risque_total: float = Field(gt=0, le=0.04)
     positions_max: int = Field(gt=0, le=4)

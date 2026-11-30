@@ -26,7 +26,8 @@ if MT5_TIMEOUT_MS <= 0:
 SYMBOLES = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"]
 
 # Gestion du risque
-RISQUE_PAR_TRADE = 0.01      # 1 % du capital par trade
+RISQUE_PAR_TRADE = 0.015     # 1,5 % du capital par trade (accord écrit du 30/11/2026)
+RISQUE_TOTAL = 0.04          # 4 % au plus pour l'ensemble des positions ouvertes du robot
 MAX_POSITIONS = 4            # positions ouvertes au maximum par courtier
 SEUIL_ARRET = 0.80           # arrêt des nouveaux trades si le capital tombe sous 80 % du départ
 
