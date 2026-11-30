@@ -28,6 +28,7 @@ class FaussePasserelle:
         self.ouvertes: list[dict] = []
         self.ordres: list[tuple] = []
         self.appels_bougies = 0
+        self.periodes: list[str] = []
         self.refus: Exception | None = None
 
     def connecter(self) -> None:
@@ -56,8 +57,9 @@ class FaussePasserelle:
         return {"symbol": symbole, "bid": prix, "ask": prix + 10 * tick, "profitTickValue": valeur,
                 "lossTickValue": valeur, "time": MAINTENANT}
 
-    def bougies(self, symbole: str, limite: int) -> list[dict]:
+    def bougies(self, symbole: str, periode: str, limite: int) -> list[dict]:
         self.appels_bougies += 1
+        self.periodes.append(periode)
         prix, volatilite, *_ = SYMBOLES[symbole]
         return bougies(prix, volatilite)[-limite:]
 

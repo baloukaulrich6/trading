@@ -1,4 +1,4 @@
-"""Surveillance D1 en arrière-plan, via le Planificateur de tâches Windows."""
+"""Surveillance des bougies clôturées (H4 par défaut) en arrière-plan."""
 import csv
 import json
 import logging
@@ -14,6 +14,7 @@ from time import sleep
 import MetaTrader5 as mt5
 
 import config as C
+import courtier as courtier_mod
 import notifications
 from horaires_nkap import fenetre_entree, horaires, prochain_reveil
 from objectif_hfm import Objectif, SuiviObjectif
@@ -102,20 +103,20 @@ class Planificateur:
             return None
         return self.suivi_objectif.verifier(courtier, compte)
 
-    def noter_marche(self, courtier, base, symbole, ligne, *, fantome=False, donnees=None):
+    def noter_marche(self, courtier, base, symbole, ligne, *, fantome=False, donnees=None, motif=None):
         signal = robot.S.signal_entree(ligne) if ligne is not None else None
         bougies = []
         if donnees is not None:
             series = donnees[["open", "high", "low", "close"]].tail(60)
             for date, *prix in series.itertuples(name=None):
                 if all(isfinite(p) and p > 0 for p in prix):
-                    bougies.append([date.strftime("%Y-%m-%d"), *map(float, prix)])
+                    bougies.append([date.strftime("%Y-%m-%d %H:%M"), *map(float, prix)])
         self.marches[(courtier.nom, courtier.login, base)] = {
             "courtier": courtier.nom, "marche": base, "symbole": symbole,
             "bougie": ligne.name.isoformat() if ligne is not None else None,
             "bougies": bougies,
-            "statut": (signal["sens"] if signal else "Aucun signal D1") if ligne is not None
-            else "Observation fantôme" if fantome else "Symbole indisponible",
+            "statut": (signal["sens"] if signal else f"Aucun signal {C.PERIODE}") if ligne is not None
+            else "Observation fantôme" if fantome else motif or "Symbole indisponible",
         }
 
     def nouveau(self, courtier, symbole, bougie, solde, positions):
@@ -249,6 +250,10 @@ class Planificateur:
             "message": statut, "humeur": "veille" if self.rapports else "erreur",
             "entrees_ouvertes": self.entrees_permises(),
             "risque_pct": C.RISQUE_PAR_TRADE * 100,
+            "periode": C.PERIODE,
+            "tp_multiple": courtier_mod.multiple_objectif(),
+            "objectif_cible_usd": self.suivi_objectif.objectif.cible_usd if self.suivi_objectif else None,
+            "choix_mode": tableau_de_bord.PILOTAGE is not None,
             "heure_entree": heure_entree,
             "heure_limite": "minuit" if heure_limite == "00:00" else heure_limite,
             "prochain_reveil": prochain_reveil(datetime.now(timezone.utc)),
@@ -291,6 +296,8 @@ def main():
             C.MODE = "TEST"
     tableau_de_bord.PILOTAGE = pilotage
     planificateur = Planificateur()
+    if planificateur.suivi_objectif is not None:
+        tableau_de_bord.CHANGER_OBJECTIF = planificateur.suivi_objectif.changer_cible
     port = int(os.getenv("PORT_INTERFACE", "8765"))
     if not tableau_de_bord.demarrer(port):
         logging.getLogger("robot").error("Port local %s occupé. Nkap ne démarre pas.", port)
@@ -315,7 +322,7 @@ def main():
             except Exception as erreur:
                 logging.getLogger("robot").exception("Passage automatique HFM/MT5 en échec")
                 erreurs.append(f"{conf['nom']} : {erreur}")
-        statut = "Surveillance des clôtures D1" if actifs else "Aucun courtier actif"
+        statut = f"Surveillance des clôtures {C.PERIODE}" if actifs else "Aucun courtier actif"
         try:
             planificateur.publier(" | ".join(erreurs) or statut)
         except OSError:

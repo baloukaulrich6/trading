@@ -36,3 +36,16 @@ sans terminal MetaTrader 5 local.
   n'a été fait vers un vrai compte MetaApi depuis le cloud, dont le site était inaccessible.
   L'application du magic par ordre, les limites de débit et le format exact des dates
   restent à confirmer en démo avant le réel.
+
+## 30 novembre 2026 : bougies H4, objectif réglable et compagnon du tableau
+
+- Le robot historique analyse désormais des bougies H4 par défaut (`NKAP_PERIODE`), pour des
+  trades plus courts qu'en D1. Les paramètres Turtles, ATR et EBSW restent ceux du D1, exprimés
+  en nombre de bougies ; ce réglage n'a pas été validé hors échantillon.
+- La lecture des bougies est retentée trois fois pendant le téléchargement initial de
+  l'historique par MT5. Le tableau affiche alors « Historique en chargement ».
+- L'objectif de solde vaut 60 $ par défaut, sans échéance obligatoire, et se modifie depuis
+  le tableau local (même protection que le choix du mode : page locale, origine, jeton).
+- Le tableau affiche les montants en dollars et un compagnon animé qui résume gain, perte,
+  objectif et blocages. Le compte Cent est conservé : avec 20 $, un compte standard rendrait
+  la plupart des signaux trop risqués au lot minimal.

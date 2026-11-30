@@ -13,7 +13,7 @@ import pandas as pd
 
 # ---------- Faux module MetaTrader5 (injecté avant d'importer le robot) ----------
 faux = types.ModuleType("MetaTrader5")
-faux.TIMEFRAME_D1 = 16408
+faux.TIMEFRAME_D1, faux.TIMEFRAME_H4, faux.TIMEFRAME_H1 = 16408, 16388, 16385
 faux.ORDER_TYPE_BUY, faux.ORDER_TYPE_SELL = 0, 1
 faux.POSITION_TYPE_BUY = 0
 faux.ORDER_FILLING_FOK, faux.ORDER_FILLING_IOC, faux.ORDER_FILLING_RETURN = 0, 1, 2
@@ -96,7 +96,7 @@ sys.modules["MetaTrader5"] = faux
 
 # Réglages de test (avant l'import de config)
 os.chdir(tempfile.mkdtemp())
-os.environ.update({"MODE": "TEST", "CLAUDE_ACTIF": "non", "EXNESS_ACTIF": "oui", "HFM_ACTIF": "non",
+os.environ.update({"MODE": "TEST", "NKAP_PERIODE": "", "CLAUDE_ACTIF": "non", "EXNESS_ACTIF": "oui", "HFM_ACTIF": "non",
                    "EXNESS_LOGIN": "1", "EXNESS_SERVEUR": "Exness-MT5Trial9",
                    "COMPTE_REEL_CONFIRME": "non"})
 
@@ -234,6 +234,31 @@ def test_objectif_par_defaut_trois_r():
     print("OK objectif par défaut à 3R (ratio 1:3)")
 
 
+def test_bougies_periode_et_nouvel_essai():
+    from unittest.mock import patch
+
+    courtier = robot.Courtier(C.COURTIERS[0])
+    appels = []
+    reponses = [None, DONNEES["EURUSDm"][-50:]]
+
+    def lire(symbole, periode, debut, nombre):
+        appels.append(periode)
+        return reponses.pop(0)
+
+    with patch.object(faux, "copy_rates_from_pos", side_effect=lire), patch("courtier.sleep") as attente:
+        assert len(courtier.bougies("EURUSDm", 50)) == 50
+    assert appels == [faux.TIMEFRAME_H4] * 2, "H4 par défaut, puis un nouvel essai"
+    attente.assert_called_once()
+    with patch.object(faux, "copy_rates_from_pos", return_value=None), patch("courtier.sleep"):
+        try:
+            courtier.bougies("EURUSDm", 50)
+        except ValueError as erreur:
+            assert "historique H4" in str(erreur)
+        else:
+            raise AssertionError("un historique absent doit lever une erreur")
+    print("OK bougies H4 avec nouvel essai pendant le chargement de l'historique")
+
+
 if __name__ == "__main__":
     test_indicateurs()
     test_taille_position()
@@ -243,4 +268,5 @@ if __name__ == "__main__":
     test_securite_ordres()
     test_objectif_position_existante()
     test_objectif_par_defaut_trois_r()
+    test_bougies_periode_et_nouvel_essai()
     print("\nTous les tests sont passés.")

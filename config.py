@@ -22,6 +22,12 @@ MT5_TIMEOUT_MS = int(os.getenv("MT5_TIMEOUT_MS", "").strip() or "60000")
 if MT5_TIMEOUT_MS <= 0:
     raise ValueError("MT5_TIMEOUT_MS doit être un entier positif en millisecondes.")
 
+# Unité de temps des bougies analysées : H4 par défaut pour des trades plus courts qu'en D1.
+DUREES_PERIODE = {"D1": 86400, "H4": 14400, "H1": 3600}
+PERIODE = os.getenv("NKAP_PERIODE", "H4").strip().upper() or "H4"
+if PERIODE not in DUREES_PERIODE:
+    raise ValueError("NKAP_PERIODE doit valoir D1, H4 ou H1.")
+
 # Marchés suivis (noms de base, le suffixe du courtier est trouvé automatiquement)
 SYMBOLES = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"]
 

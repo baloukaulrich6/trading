@@ -47,7 +47,7 @@ class Passerelle(Protocol):
     def symboles(self) -> list[str]: ...
     def specification(self, symbole: str) -> dict[str, Any]: ...
     def prix(self, symbole: str) -> dict[str, Any]: ...
-    def bougies(self, symbole: str, limite: int) -> list[dict[str, Any]]: ...
+    def bougies(self, symbole: str, periode: str, limite: int) -> list[dict[str, Any]]: ...
     def marge(self, ordre: dict[str, Any]) -> dict[str, Any]: ...
     def transactions(self, debut: datetime, fin: datetime) -> list[dict[str, Any]]: ...
     def ouvrir(self, sens: str, symbole: str, volume: float, stop: float, cible: float | None,
@@ -77,7 +77,9 @@ def _entier(valeur: Any) -> int | str:
 class ModuleMetaApi(types.ModuleType):
     """Objet installé à la place de `MetaTrader5` dans `sys.modules`."""
 
-    TIMEFRAME_D1 = 16408
+    TIMEFRAME_H1, TIMEFRAME_H4, TIMEFRAME_D1 = 16385, 16388, 16408
+    _PERIODES: ClassVar[dict[int, tuple[str, timedelta]]] = {
+        16385: ("1h", timedelta(hours=1)), 16388: ("4h", timedelta(hours=4)), 16408: ("1d", UN_JOUR)}
     ORDER_TYPE_BUY, ORDER_TYPE_SELL = 0, 1
     POSITION_TYPE_BUY, POSITION_TYPE_SELL = 0, 1
     ORDER_FILLING_FOK, ORDER_FILLING_IOC, ORDER_FILLING_RETURN = 0, 1, 2
@@ -239,19 +241,20 @@ class ModuleMetaApi(types.ModuleType):
 
     # ---------- bougies ----------
     def copy_rates_from_pos(self, symbole: str, periode: int, debut: int, nombre: int) -> np.ndarray | None:
-        """Bougies D1 comme MT5 : la position 0 est la bougie en cours, 1 la dernière clôturée."""
-        if periode != self.TIMEFRAME_D1:
-            self._echec("Seule la période D1 est disponible via MetaApi.", -2)
+        """Bougies comme MT5 : la position 0 est la bougie en cours, 1 la dernière clôturée."""
+        if periode not in self._PERIODES:
+            self._echec("Seules les périodes H1, H4 et D1 sont disponibles via MetaApi.", -2)
             return None
+        nom_periode, duree = self._PERIODES[periode]
         if debut < 0 or nombre <= 0:
             self._echec("Position ou nombre de bougies invalide.", -2)
             return None
-        bougies = self._appel(lambda: self._bougies_d1(symbole, min(1000, debut + nombre + 2)))
+        bougies = self._appel(lambda: self._lire_bougies(symbole, nom_periode, min(1000, debut + nombre + 2)))
         if bougies is None:
             return None
         maintenant = self._horloge()
-        cloturees = [b for b in bougies if _date(b["time"]) + UN_JOUR <= maintenant]
-        en_cours = [b for b in bougies if _date(b["time"]) + UN_JOUR > maintenant][-1:]
+        cloturees = [b for b in bougies if _date(b["time"]) + duree <= maintenant]
+        en_cours = [b for b in bougies if _date(b["time"]) + duree > maintenant][-1:]
         serie = cloturees + en_cours
         fin = len(serie) - debut if en_cours else len(cloturees) - debut + 1
         choix = serie[max(0, fin - nombre):max(0, fin)]
@@ -264,13 +267,14 @@ class ModuleMetaApi(types.ModuleType):
                           int(bougie.get("volume") or 0))
         return tableau
 
-    def _bougies_d1(self, symbole: str, limite: int) -> list[dict[str, Any]]:
+    def _lire_bougies(self, symbole: str, periode: str, limite: int) -> list[dict[str, Any]]:
         maintenant = time.monotonic()
-        memoire = self._bougies.get(symbole)
+        cle = f"{symbole}|{periode}"
+        memoire = self._bougies.get(cle)
         if memoire is None or memoire[1] < limite or maintenant - memoire[0] > self._duree_cache:
-            liste = sorted(self._passerelle.bougies(symbole, limite), key=lambda b: _horodatage(b["time"]))
+            liste = sorted(self._passerelle.bougies(symbole, periode, limite), key=lambda b: _horodatage(b["time"]))
             memoire = (maintenant, limite, liste)
-            self._bougies[symbole] = memoire
+            self._bougies[cle] = memoire
         return memoire[2]
 
     # ---------- positions et historique ----------
@@ -500,9 +504,9 @@ class PasserelleMetaApi:
     def prix(self, symbole: str) -> dict[str, Any]:
         return dict(self._rpc("get_symbol_price", symbole))
 
-    def bougies(self, symbole: str, limite: int) -> list[dict[str, Any]]:
+    def bougies(self, symbole: str, periode: str, limite: int) -> list[dict[str, Any]]:
         self.connecter()
-        return list(self._executer(lambda: self._compte.get_historical_candles(symbole, "1d", None, limite)))
+        return list(self._executer(lambda: self._compte.get_historical_candles(symbole, periode, None, limite)))
 
     def marge(self, ordre: dict[str, Any]) -> dict[str, Any]:
         return dict(self._rpc("calculate_margin", ordre))

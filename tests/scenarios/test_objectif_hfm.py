@@ -28,3 +28,26 @@ def test_echeance_douala_et_devise_inconnue(tmp_path):
     assert suivi.observer("hfm:1", 8, "EUR", instant)["bloque"]
     expire = suivi.observer("hfm:1", 8, "USD", instant.replace(hour=23, minute=0))
     assert "Échéance" in expire["motif"] and expire["bloque"]
+
+
+def test_objectif_par_defaut_sans_echeance_et_reglable(tmp_path, monkeypatch):
+    monkeypatch.delenv("NKAP_OBJECTIF_USD", raising=False)
+    monkeypatch.delenv("NKAP_OBJECTIF_DATE_FIN", raising=False)
+    objectif = Objectif.configurer()
+    assert objectif == Objectif(60.0, None)
+    monkeypatch.setenv("NKAP_OBJECTIF_USD", "non")
+    assert Objectif.configurer() is None
+
+    fichier = tmp_path / "automatique.db"
+    suivi = SuiviObjectif(fichier, objectif)
+    instant = datetime(2030, 1, 1, tzinfo=UTC)
+    en_cours = suivi.observer("hfm:1", 2022, "USC", instant)
+    assert not en_cours["bloque"] and en_cours["solde_usd"] == pytest.approx(20.22)
+    assert suivi.observer("hfm:1", 6000, "USC", instant)["atteint"], "60 $ atteints"
+
+    assert suivi.changer_cible(90) == 90.0
+    assert not suivi.observer("hfm:1", 6000, "USC", instant)["bloque"], "cible relevée : reprise"
+    assert SuiviObjectif(fichier, objectif).objectif.cible_usd == 90.0, "réglage conservé"
+    for invalide in ("90", True, -5, 0, float("nan")):
+        with pytest.raises(ValueError):
+            suivi.changer_cible(invalide)
