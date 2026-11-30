@@ -16,3 +16,23 @@ pas sa rentabilité.
 Le registre Claude fonctionne avec un transport injecté. L'accès aux tarifs officiels a été
 refusé depuis le cloud. Le transport Anthropic réel, le cache et le traitement Batch restent
 à valider avant de comptabiliser des appels de production dans le nouveau budget.
+
+## 30 novembre 2026 : ratio 1:3, univers élargi, risque 1,5 % et MetaApi
+
+Le propriétaire du compte a demandé par écrit un ratio risque/gain de 1:3, davantage de
+marchés (matières premières et cryptomonnaies), un volume plus élevé et un fonctionnement
+sans terminal MetaTrader 5 local.
+
+- Le TP par défaut passe de 1R à 3R. Aucune validation hors échantillon n'a été faite avec
+  ce réglage : le taux de réussite attendu baisse et la sortie Turtles sur canal de 10 jours
+  peut intervenir avant la cible.
+- Le risque par trade passe de 1 % à 1,5 %, soit le plafond absolu existant. Le robot
+  historique contrôle désormais le risque ouvert total de 4 %, qui n'était pas vérifié.
+- L'univers HFM par défaut compte 17 marchés. Sur un compte Cent, un marché n'est traité
+  que si le symbole suffixé `c` existe, et la taille minimale de 0,01 lot peut dépasser le
+  budget de 1,5 % sur l'or, le pétrole ou les cryptomonnaies avec un petit capital.
+- `metaapi_mt5.py` reproduit les fonctions MT5 utilisées par Nkap au-dessus du SDK
+  `metaapi-cloud-sdk` 29.1. Il est testé avec une passerelle et un SDK simulés ; aucun appel
+  n'a été fait vers un vrai compte MetaApi depuis le cloud, dont le site était inaccessible.
+  L'application du magic par ordre, les limites de débit et le format exact des dates
+  restent à confirmer en démo avant le réel.

@@ -45,6 +45,18 @@ Les rapports locaux sont conservés dans `rapports_automatiques`. Pour les recev
 
 Relance l'installateur avec `-Statut` pour lire le dernier rapport et l'état de la tâche, avec `-Pause` pour désactiver et arrêter la tâche, ou avec `-Desinstaller` pour la retirer. Le lancement de l'installateur sans argument la réactive. Les positions déjà ouvertes restent chez HFM et demeurent visibles dans MT5.
 
+### Trader sans MetaTrader 5 local (MetaApi)
+
+HFM WebTrader n'offre pas d'API publique. Pour faire tourner Nkap sur une machine sans terminal MT5 (Linux, Mac ou Windows), le robot peut passer par MetaApi, un service cloud tiers et payant qui maintient la connexion au compte HFM MT5 sur ses serveurs. La stratégie, les tailles, les stops, les confirmations du compte réel et les limites de risque restent identiques.
+
+1. Crée un compte sur metaapi.cloud, ajoute ton compte HFM MT5 (login, mot de passe principal, serveur, par exemple `HFMarketsSV-Live Server 2`) et déploie-le.
+2. Dans les réglages du compte MetaApi, mets le **magic** à `20261121`. Sans cela, Nkap ne reconnaît pas ses positions : elles échappent aux limites de positions, au risque total et aux sorties de stratégie. Le journal `robot.log` signale tout écart.
+3. Copie le jeton API et l'identifiant du compte MetaApi dans `METAAPI_JETON` et `METAAPI_COMPTE_ID` dans `.env`, avec `HFM_ACTIF=oui`, `EXNESS_ACTIF=non`, `HFM_LOGIN` et `HFM_SERVEUR` identiques au compte MetaApi.
+4. Installe `python -m pip install -e ".[metaapi]"`, puis lance `python nkap_cloud.py --une-fois` en `MODE=TEST` pour vérifier la connexion.
+5. Lance `python nkap_cloud.py` pour la surveillance continue. Le tableau reste à `http://127.0.0.1:8765` sur la machine qui exécute le robot.
+
+La machine doit rester allumée et connectée. Le suivi graphique `SuiviRobot` dans MT5 n'est pas alimenté dans ce mode. MetaApi ne propose pas d'équivalent à `order_check` : Nkap vérifie localement le stop, le volume et la marge avant l'envoi. Un délai ou une coupure pendant l'envoi est traité comme un échec sans nouvel essai ; au passage suivant, une position déjà ouverte sur le symbole bloque tout doublon.
+
 ### Déplacer le robot vers OVHcloud
 
 Choisis une offre x64 permettant d'installer **Windows** et d'accéder en Bureau à distance. Vérifie auprès d'OVHcloud que l'offre choisie inclut ou permet une licence Windows compatible. Installe le terminal HFM MT5, Git, Python 3.11 et les dépendances sur le VPS. Clone dans un dossier local, par exemple `C:\Trading`, recrée `.venv`, configure ton `.env` localement et mets à jour `HFM_CHEMIN` avec le chemin du terminal sur le VPS.
@@ -75,6 +87,8 @@ Le passage réel suit les signaux, les contrôles de risque et les règles MT5. 
 | `revue_claude.py` | Revue quotidienne indépendante de l’envoi d’ordres |
 | `veto_claude.py` | Diagnostics historiques de l’API Claude |
 | `robot.py` | Programme principal |
+| `nkap_cloud.py` | Lancement sans MT5 local, via MetaApi |
+| `metaapi_mt5.py` | Accès MetaApi au format du module MetaTrader5 |
 | `backtest.py` | Test sur l'historique |
 | `verifier_connexion.py` | Diagnostic avant de lancer le robot |
 | `tests_robot.py` | Tests automatiques |
