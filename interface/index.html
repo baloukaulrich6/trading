@@ -106,6 +106,65 @@ canvas { display: block; width: 100%; height: 100%; }
 .positions th { color: var(--secondaire); font-size: 12px; }
 .positions tr:last-child td { border-bottom: 0; }
 .vide { padding: 17px; color: var(--secondaire); }
+.aide-mode { font-size: 12px; color: var(--secondaire); max-width: 330px; text-align: right; }
+.aide-mode code { color: var(--texte); background: #23303a; border-radius: 4px; padding: 0 4px; }
+/* ---------- Compagnon robot ---------- */
+.compagnon { display: grid; grid-template-columns: 112px minmax(0, 1.6fr) minmax(260px, 1fr); gap: 18px; align-items: center;
+  background: var(--surface); border: 1px solid var(--ligne); border-radius: 11px; padding: 14px 18px; margin-bottom: 17px; }
+.robot { --teinte: var(--bleu); width: 104px; height: 112px; display: grid; place-items: center; }
+.robot svg { width: 100%; height: 100%; overflow: visible; animation: flotter 3.2s ease-in-out infinite; }
+.robot .coque { fill: #1f2a33; stroke: var(--teinte); stroke-width: 3; transition: stroke .6s; }
+.robot .ecran { fill: #11181e; }
+.robot .oeil { fill: var(--teinte); transition: fill .6s; transform-box: fill-box; transform-origin: center; animation: cligner 4.5s infinite; }
+.robot .bouche { fill: none; stroke: var(--teinte); stroke-width: 3.5; stroke-linecap: round; transition: stroke .6s, d .6s; }
+.robot .antenne { stroke: var(--teinte); stroke-width: 3; transition: stroke .6s; }
+.robot .lampe { fill: var(--teinte); transition: fill .6s; animation: pulser 1.6s ease-in-out infinite; }
+.robot .bras { stroke: var(--teinte); stroke-width: 5; stroke-linecap: round; transform-box: fill-box; transition: stroke .6s; }
+.robot .bras-droit { transform-origin: 0 0; }
+.robot .eclat { fill: var(--ambre); opacity: 0; }
+.robot[data-humeur="gain"] { --teinte: var(--vert); }
+.robot[data-humeur="gain"] svg { animation: sautiller 1.1s ease-in-out infinite; }
+.robot[data-humeur="gain"] .bras-droit { animation: saluer 1.1s ease-in-out infinite; }
+.robot[data-humeur="perte"] { --teinte: var(--rouge); }
+.robot[data-humeur="perte"] svg { animation: inquiet 2.4s ease-in-out infinite; }
+.robot[data-humeur="objectif"] { --teinte: var(--ambre); }
+.robot[data-humeur="objectif"] svg { animation: sautiller .7s ease-in-out infinite; }
+.robot[data-humeur="objectif"] .eclat { animation: scintiller 1.2s ease-in-out infinite; }
+.robot[data-humeur="erreur"] { --teinte: #6d7b87; }
+.robot[data-humeur="erreur"] svg { animation: none; }
+.robot[data-humeur="erreur"] .lampe, .robot[data-humeur="erreur"] .oeil { animation: none; }
+.robot.transition svg { animation: transition-humeur .9s ease-out 1; }
+@keyframes flotter { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes sautiller { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-11px); } 60% { transform: translateY(-9px); } }
+@keyframes inquiet { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes cligner { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes pulser { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes saluer { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-35deg); } }
+@keyframes scintiller { 0%, 100% { opacity: 0; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes transition-humeur { 0% { transform: scale(1); } 30% { transform: scale(1.18) rotate(-6deg); } 60% { transform: scale(.94) rotate(4deg); } 100% { transform: scale(1); } }
+.bulle { position: relative; background: #11171d; border: 1px solid var(--ligne); border-radius: 10px; padding: 11px 14px; min-height: 92px; }
+.bulle::before { content: ""; position: absolute; left: -8px; top: 34px; width: 14px; height: 14px; background: #11171d;
+  border-left: 1px solid var(--ligne); border-bottom: 1px solid var(--ligne); transform: rotate(45deg); }
+.bulle strong { font-size: 15px; }
+.bulle strong[data-ton="positif"] { color: var(--vert); }
+.bulle strong[data-ton="negatif"] { color: var(--rouge); }
+.bulle strong[data-ton="attention"] { color: var(--ambre); }
+.bulle p { color: var(--texte); margin-top: 3px; }
+.bulle ul { margin: 7px 0 0; padding-left: 17px; color: var(--secondaire); font-size: 12px; }
+.bulle li + li { margin-top: 2px; }
+.cible { display: grid; gap: 7px; }
+.cible-entete { display: flex; justify-content: space-between; gap: 8px; color: var(--secondaire); font-size: 12px; }
+.cible-entete strong { color: var(--texte); font-size: 18px; font-variant-numeric: tabular-nums; }
+.jauge { height: 12px; border-radius: 6px; background: #11171d; border: 1px solid var(--ligne); overflow: hidden; }
+.jauge span { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #4fb98c, var(--vert)); transition: width .8s ease; }
+.jauge[data-atteint="true"] span { background: linear-gradient(90deg, #d9a648, var(--ambre)); }
+.cible form { display: flex; gap: 6px; align-items: center; }
+.cible input { width: 92px; background: #12171d; border: 1px solid var(--ligne); border-radius: 6px; padding: 6px 8px; color: var(--texte); font: inherit; }
+.cible button { border: 1px solid #2d433b; background: #1d3830; color: var(--vert); border-radius: 6px; padding: 6px 11px; }
+.cible small { color: var(--secondaire); font-size: 12px; min-height: 17px; }
+@media (max-width: 1000px) { .compagnon { grid-template-columns: 96px minmax(0, 1fr); } .cible { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .compagnon { grid-template-columns: minmax(0, 1fr); justify-items: stretch; } .robot { justify-self: center; } .bulle::before { display: none; } }
+@media (prefers-reduced-motion: reduce) { .robot *, .robot svg { animation: none !important; } .jauge span { transition: none; } }
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 1000px) {
   .barre-interieure, main { width: calc(100% - 32px); }
@@ -155,6 +214,7 @@ canvas { display: block; width: 100%; height: 100%; }
         </div>
         <p id="message-pilotage" role="status"></p>
       </div>
+      <p id="aide-mode" class="aide-mode" hidden>Pour changer de mode depuis cette page, mets <code>NKAP_CHOIX_MODE=oui</code> dans <code>.env</code>, puis relance <code>automatique.py</code>.</p>
     </section>
     <div class="barre-etat" aria-label="État du robot">
       <span id="mode" class="pastille">En attente</span>
@@ -169,7 +229,41 @@ canvas { display: block; width: 100%; height: 100%; }
       <div><span>Positions ouvertes</span><strong id="nombre-positions">—</strong><small id="executions"></small></div>
       <div><span>Budget au stop / position</span><strong id="budget">—</strong><small id="levier"></small></div>
     </section>
-    <p id="objectif" class="objectif" hidden></p>
+    <section class="compagnon" aria-label="Assistant Nkap">
+      <div id="robot" class="robot" data-humeur="attente" aria-hidden="true">
+        <svg viewBox="0 0 120 130" role="presentation">
+          <line class="antenne" x1="60" y1="22" x2="60" y2="8"/>
+          <circle class="lampe" cx="60" cy="7" r="5"/>
+          <rect class="coque" x="22" y="22" width="76" height="56" rx="16"/>
+          <rect class="ecran" x="32" y="31" width="56" height="38" rx="10"/>
+          <ellipse class="oeil" cx="48" cy="46" rx="5" ry="6"/>
+          <ellipse class="oeil" cx="72" cy="46" rx="5" ry="6"/>
+          <path id="robot-bouche" class="bouche" d="M48 59 Q60 61 72 59"/>
+          <rect class="coque" x="36" y="82" width="48" height="34" rx="10"/>
+          <line class="bras" x1="34" y1="92" x2="20" y2="106"/>
+          <line class="bras bras-droit" x1="86" y1="92" x2="100" y2="106"/>
+          <path class="eclat" d="M14 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
+          <path class="eclat" d="M106 18 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/>
+        </svg>
+      </div>
+      <div class="bulle">
+        <strong id="robot-titre">Je me connecte…</strong>
+        <p id="robot-message" role="status" aria-live="polite">J’attends le premier relevé MT5.</p>
+        <ul id="robot-conseils"></ul>
+      </div>
+      <div class="cible" aria-label="Objectif de capital">
+        <div class="cible-entete"><span>Objectif de capital</span><strong id="cible-chiffres">—</strong></div>
+        <div class="jauge" id="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="jauge-remplie"></span></div>
+        <small id="cible-detail"></small>
+        <form id="form-objectif">
+          <label class="lecteur" for="saisie-objectif">Nouvel objectif en dollars</label>
+          <input id="saisie-objectif" type="number" min="1" step="1" inputmode="decimal" placeholder="60">
+          <span>$</span>
+          <button type="submit">Fixer l’objectif</button>
+        </form>
+        <small id="message-objectif" role="status"></small>
+      </div>
+    </section>
 
     <section id="marches" class="grille-marches" aria-label="Marchés surveillés">
       <article class="panneau graphique">
@@ -236,6 +330,12 @@ const argent = (v, devise = "") => Number.isFinite(v) ? [format.format(v), devis
 const gain = (v, devise) => Number.isFinite(v) ? (v > 0 ? "+" : "") + argent(v, devise) : "—";
 const prix = (v) => Number.isFinite(v) ? fmtPrix.format(v) : "—";
 const cleMarche = (m) => m.courtier + "/" + m.marche;
+// Le compte Cent compte en USC : 100 USC = 1 $. Tout est affiché en dollars.
+const facteurs = { USD: 1, USC: 100 };
+const enDollars = (v, devise) => Number.isFinite(v) && facteurs[devise] ? v / facteurs[devise] : NaN;
+const dollars = (v) => Number.isFinite(v) ? format.format(v) + " $" : "—";
+const gainDollars = (v) => Number.isFinite(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + format.format(Math.abs(v)) + " $" : "—";
+const periodeActive = () => etat.periode || "H4";
 const signes = { achat: "positif", vente: "negatif" };
 const etatsMode = { TEST: "Observation", DEMO: "Démo", REEL: "Réel" };
 
@@ -247,6 +347,8 @@ let pointeur = null;
 let graphique = null;
 let signatureMarches = "";
 let signatureJournal = "";
+let jetonReglages = null;
+let humeurPrecedente = "";
 
 function noeud(balise, texte = "", classe = "") {
   const element = document.createElement(balise);
@@ -273,30 +375,29 @@ function montrerCompte() {
   $("contexte").textContent = c
     ? [nom, c.reel ? "Compte réel" : "Compte démo", c.serveur].filter(Boolean).join(" · ")
     : etat.maj ? etat.message || "Aucun compte connecté" : "En attente du relevé MT5";
-  $("capital").textContent = argent(c?.capital, devise);
-  $("equivalent").textContent = Number.isFinite(c?.solde)
-    ? "Solde : " + argent(c.solde, devise) : "";
-  if (devise === "USC" && Number.isFinite(c?.capital)) {
-    $("equivalent").textContent = [$("equivalent").textContent, "Capital : " + argent(c.capital / 100, "USD")]
-      .filter(Boolean).join(" · ");
-  }
-  $("jour").textContent = gain(c?.resultat_jour, devise);
+  const usd = (v) => enDollars(v, devise);
+  $("capital").textContent = Number.isFinite(usd(c?.capital)) ? dollars(usd(c.capital)) : argent(c?.capital, devise);
+  $("equivalent").textContent = [
+    Number.isFinite(usd(c?.solde)) ? "Solde : " + dollars(usd(c.solde)) : "",
+    devise && devise !== "USD" && Number.isFinite(c?.capital) ? "≈ " + argent(c.capital, devise) : ""
+  ].filter(Boolean).join(" · ");
+  $("jour").textContent = Number.isFinite(usd(c?.resultat_jour)) ? gainDollars(usd(c.resultat_jour)) : gain(c?.resultat_jour, devise);
   $("jour").className = c?.resultat_jour > 0 ? "positif" : c?.resultat_jour < 0 ? "negatif" : "";
-  $("semaine").textContent = c ? "Semaine : " + gain(c.resultat_semaine, devise) : "";
+  $("semaine").textContent = c ? "Semaine : " + (Number.isFinite(usd(c.resultat_semaine))
+    ? gainDollars(usd(c.resultat_semaine)) : gain(c.resultat_semaine, devise)) : "";
   const positions = c?.positions || [];
   $("nombre-positions").textContent = c ? String(positions.length) : "—";
   const latent = positions.reduce((somme, p) => somme + p.resultat, 0);
   $("executions").textContent = c ? [
-    "Latent : " + gain(latent, devise),
+    "Latent : " + (Number.isFinite(usd(latent)) ? gainDollars(usd(latent)) : gain(latent, devise)),
     Number.isFinite(c.transactions) ? c.transactions + " exécution(s) du jour" : ""
   ].filter(Boolean).join(" · ") : "";
-  $("budget").textContent = argent(c?.capital * t / 100, devise);
+  const budget = c?.capital * t / 100;
+  $("budget").textContent = Number.isFinite(usd(budget)) ? dollars(usd(budget)) : argent(budget, devise);
   $("levier").textContent = [Number.isFinite(t) ? format.format(t) + " % du capital" : "",
-    Number.isFinite(c?.marge_libre) ? "Marge libre : " + argent(c.marge_libre, devise) : ""].filter(Boolean).join(" · ");
-  $("objectif").hidden = !a;
-  $("objectif").textContent = a
-    ? [argent(a.solde_usd, "USD") + " / " + argent(a.cible_usd, "USD"),
-      "échéance " + a.date_fin + " (Douala)", a.motif].filter(Boolean).join(" · ") : "";
+    Number.isFinite(etat.tp_multiple) ? "gain visé " + dollars(usd(budget) * etat.tp_multiple) + " (" + format.format(etat.tp_multiple) + "R)" : "",
+    Number.isFinite(usd(c?.marge_libre)) ? "Marge libre : " + dollars(usd(c.marge_libre)) : ""].filter(Boolean).join(" · ");
+  montrerObjectif(c, a);
 
   const bloc = $("positions");
   if (!positions.length) {
@@ -310,13 +411,110 @@ function montrerCompte() {
   for (const p of positions) {
     const ligne = corps.insertRow();
     [p.symbole + (p.ticket != null ? " #" + p.ticket : ""), p.sens, p.volume,
-      prix(p.prix), p.stop > 0 ? prix(p.stop) : "—", p.objectif > 0 ? prix(p.objectif) : "—", gain(p.resultat, devise)].forEach((v, i) => {
+      prix(p.prix), p.stop > 0 ? prix(p.stop) : "—", p.objectif > 0 ? prix(p.objectif) : "—",
+      Number.isFinite(usd(p.resultat)) ? gainDollars(usd(p.resultat)) : gain(p.resultat, devise)].forEach((v, i) => {
       const cellule = ligne.insertCell();
       cellule.textContent = v ?? "—";
       if (i === 6) cellule.className = p.resultat > 0 ? "positif" : p.resultat < 0 ? "negatif" : "";
     });
   }
   bloc.replaceChildren(table);
+}
+
+function montrerObjectif(c, a) {
+  const solde = Number.isFinite(a?.solde_usd) ? a.solde_usd : enDollars(c?.capital, c?.devise);
+  const cible = Number.isFinite(a?.cible_usd) ? a.cible_usd : etat.objectif_cible_usd;
+  const jauge = $("jauge");
+  if (!Number.isFinite(cible)) {
+    $("cible-chiffres").textContent = "—";
+    $("cible-detail").textContent = "Aucun objectif actif.";
+    $("jauge-remplie").style.width = "0%";
+    return;
+  }
+  const part = Number.isFinite(solde) ? Math.max(0, Math.min(1, solde / cible)) : 0;
+  $("cible-chiffres").textContent = dollars(solde) + " / " + dollars(cible);
+  $("jauge-remplie").style.width = (part * 100).toFixed(1) + "%";
+  jauge.setAttribute("aria-valuenow", String(Math.round(part * 100)));
+  jauge.dataset.atteint = String(Boolean(a?.atteint));
+  const reste = cible - solde;
+  $("cible-detail").textContent = a?.atteint
+    ? "Objectif atteint : nouvelles entrées arrêtées. Fixe un objectif plus haut pour continuer."
+    : Number.isFinite(reste) ? format.format(part * 100) + " % · il reste " + dollars(reste)
+      + (a ? "" : " · suivi appliqué en mode réel") : "";
+  const saisie = $("saisie-objectif");
+  if (document.activeElement !== saisie && !saisie.value) saisie.placeholder = String(cible);
+}
+
+function changerHumeur(humeur) {
+  const robot = $("robot");
+  if (humeurPrecedente && humeur !== humeurPrecedente) {
+    robot.classList.remove("transition");
+    void robot.offsetWidth;  // relance l'animation de transition
+    robot.classList.add("transition");
+    setTimeout(() => robot.classList.remove("transition"), 950);
+  }
+  humeurPrecedente = humeur;
+  robot.dataset.humeur = humeur;
+  const bouches = { gain: "M46 56 Q60 68 74 56", perte: "M46 63 Q60 53 74 63", objectif: "M44 55 Q60 72 76 55",
+    erreur: "M48 60 L72 60", attente: "M48 59 Q60 61 72 59" };
+  $("robot-bouche").setAttribute("d", bouches[humeur] || bouches.attente);
+}
+
+function montrerCompagnon(frais) {
+  const c = compteActif();
+  const devise = c?.devise;
+  const positions = c?.positions || [];
+  const latent = enDollars(positions.reduce((s, p) => s + (p.resultat || 0), 0), devise);
+  const marches = etat.marches || [];
+  const a = c?.objectif;
+  const conseils = [];
+  let humeur = "attente", titre, message, ton = "";
+  if (!frais) {
+    humeur = "erreur"; ton = "attention";
+    titre = "Je ne reçois plus de nouvelles de MT5";
+    message = "Vérifie que MetaTrader 5 est ouvert et connecté, et que automatique.py tourne toujours.";
+  } else if (a?.atteint) {
+    humeur = "objectif"; ton = "attention";
+    titre = "Objectif atteint, bravo !";
+    message = "Le capital a atteint " + dollars(a.cible_usd) + ". Je n’ouvre plus de position tant que tu ne fixes pas un objectif plus haut.";
+  } else if (positions.length && latent > 0) {
+    humeur = "gain"; ton = "positif";
+    titre = "Nous sommes en profit : " + gainDollars(latent);
+    message = positions.length + " position(s) ouverte(s). Je laisse courir jusqu’à l’objectif (TP) ; le stop protège le reste.";
+  } else if (positions.length && latent < 0) {
+    humeur = "perte"; ton = "negatif";
+    titre = "Nous sommes en perte : " + gainDollars(latent);
+    message = "Pas de panique : chaque position a un stop, la perte maximale reste limitée à environ "
+      + dollars(enDollars(c.capital * etat.risque_pct / 100, devise)) + " par position.";
+  } else if (positions.length) {
+    titre = "Positions à l’équilibre";
+    message = positions.length + " position(s) ouverte(s), résultat latent nul pour l’instant.";
+  } else {
+    titre = "Je surveille " + marches.length + " marchés en " + periodeActive();
+    message = "Aucune position ouverte. Je décide à chaque clôture de bougie " + periodeActive()
+      + " : j’entre seulement sur une cassure des 20 dernières bougies.";
+  }
+  if (frais) {
+    if (etat.mode !== "ORDRES") {
+      conseils.push(etat.choix_mode ? "Mode Observation : je n’envoie aucun ordre. Choisis Démo ou Réel en haut à droite."
+        : "Mode Observation : je n’envoie aucun ordre. Mets MODE=ORDRES et COMPTE_REEL_CONFIRME=oui dans .env pour trader.");
+    } else if (etat.compte_reel && etat.ordres_autorises) {
+      conseils.push("Ordres réels activés : chaque position risque au plus " + format.format(etat.risque_pct) + " % du capital.");
+    }
+    if (etat.entrees_ouvertes === false) conseils.push("Entrées fermées pour l’instant (fenêtre " + etat.heure_entree + "–" + etat.heure_limite + ", heure de Douala).");
+    const chargement = marches.filter((m) => m.statut === "Historique en chargement").length;
+    if (chargement) conseils.push(chargement + " marché(s) chargent encore leur historique dans MT5 : ouvre leur graphique " + periodeActive() + " si ça dure.");
+    const refus = (etat.evenements || []).filter((e) => e.action === "refus taille").length;
+    if (refus) conseils.push(refus + " signal(aux) récent(s) refusé(s) : même 0,01 lot risquait plus que le budget autorisé.");
+    const cible = Number.isFinite(a?.cible_usd) ? a.cible_usd : etat.objectif_cible_usd;
+    const solde = Number.isFinite(a?.solde_usd) ? a.solde_usd : enDollars(c?.capital, devise);
+    if (!a?.atteint && Number.isFinite(cible) && Number.isFinite(solde)) conseils.push("Objectif : encore " + dollars(cible - solde) + " pour atteindre " + dollars(cible) + ".");
+  }
+  changerHumeur(humeur);
+  $("robot-titre").textContent = titre;
+  $("robot-titre").dataset.ton = ton;
+  $("robot-message").textContent = message;
+  $("robot-conseils").replaceChildren(...conseils.slice(0, 4).map((texte) => noeud("li", texte)));
 }
 
 function montrerMarches() {
@@ -405,6 +603,13 @@ function montrerJournal() {
   }));
 }
 
+function libelleBougie(texte) {
+  // "AAAA-MM-JJ" (D1) ou "AAAA-MM-JJ HH:MM" (H4, H1), heure du courtier.
+  const [jour, heure] = String(texte).split(" ");
+  const date = jour.slice(5).split("-").reverse().join("/");
+  return heure && periodeActive() !== "D1" ? date + " " + heure.slice(0, 2) + "h" : date;
+}
+
 function dessiner() {
   const m = marcheActif();
   const canvas = $("cours");
@@ -415,13 +620,13 @@ function dessiner() {
   canvas.height = Math.round(height * ratio);
   ctx.scale(ratio, ratio);
   const bougies = (m?.bougies || []).slice(-periode);
-  $("symbole").textContent = m ? (m.symbole || m.marche) + " · D1" : "Graphique D1";
+  $("symbole").textContent = m ? (m.symbole || m.marche) + " · " + periodeActive() : "Graphique " + periodeActive();
   const tick = Number.isFinite(m?.bid) && Number.isFinite(m?.ask)
     ? "Bid " + prix(m.bid) + "  /  Ask " + prix(m.ask) : "";
   const heureTick = Number.isFinite(m?.tick_utc) && m.tick_utc > 0
     ? " Dernier tick " + dateCourte.format(new Date(m.tick_utc * 1000)) + " "
       + temps.format(new Date(m.tick_utc * 1000)) : "";
-  $("detail-cours").textContent = tick ? tick + " ·" + (heureTick || " cotation MT5") : "Bougies journalières clôturées";
+  $("detail-cours").textContent = tick ? tick + " ·" + (heureTick || " cotation MT5") : "Bougies " + periodeActive() + " clôturées";
   $("vide-cours").hidden = bougies.length > 0;
   $("vide-cours").textContent = m ? "Aucune bougie reçue pour cet instrument." : "Les cours s’afficheront après le premier relevé MT5.";
   $("lecture-cours").textContent = "";
@@ -432,6 +637,7 @@ function dessiner() {
   const cols = Math.max(1, bougies.length);
   const pas = (droite - gauche) / cols;
   const largeurBougie = Math.max(1, Math.min(11, pas * .55));
+  ctx.textAlign = "left";
   const maxi = Math.max(...bougies.map((b) => b[2]));
   const mini = Math.min(...bougies.map((b) => b[3]));
   const marge = (maxi - mini) * .09 || maxi * .005;
@@ -452,7 +658,7 @@ function dessiner() {
   const actifs = Math.min(width < 440 ? 3 : 6, cols);
   for (let j = 0; j < actifs; j++) {
     const i = Math.round(j * (cols - 1) / Math.max(1, actifs - 1));
-    const label = bougies[i][0].slice(5).split("-").reverse().join("/");
+    const label = libelleBougie(bougies[i][0]);
     ctx.fillText(label, Math.max(gauche, x(i) - 14), bas + 16);
   }
   bougies.forEach(([date, ouverture, hautCours, basCours, cloture], i) => {
@@ -525,6 +731,8 @@ function afficher(frais) {
   $("maj").textContent = etat.maj ? "Dernier relevé " + temps.format(new Date(etat.maj)) + " · Douala" : "";
   montrerMarches();
   montrerCompte();
+  montrerCompagnon(frais);
+  if (!jeton) $("aide-mode").hidden = !frais || Boolean(etat.choix_mode);
   montrerJournal();
   dessiner();
   $("fantome").hidden = !Array.isArray(etat.fantome);
@@ -553,6 +761,7 @@ async function lirePilotage() {
     const p = await reponse.json();
     jeton = p.jeton;
     $("pilotage").hidden = false;
+    $("aide-mode").hidden = true;
     document.querySelectorAll("[data-mode]").forEach((b) =>
       b.setAttribute("aria-pressed", String(b.dataset.mode === p.applique))
     );
@@ -561,6 +770,7 @@ async function lirePilotage() {
   } catch {
     jeton = null;
     $("pilotage").hidden = true;
+    $("aide-mode").hidden = !etat.maj;
     return null;
   }
 }
@@ -595,8 +805,43 @@ for (const bouton of document.querySelectorAll("[data-mode]")) {
   });
 }
 
+async function lireReglages() {
+  try {
+    const reponse = await fetch("/api/reglages", { cache: "no-store" });
+    if (!reponse.ok) throw new Error();
+    const r = await reponse.json();
+    jetonReglages = r.jeton;
+    $("form-objectif").hidden = !r.objectif_modifiable;
+  } catch {
+    jetonReglages = null;
+    $("form-objectif").hidden = true;
+  }
+}
+
+$("form-objectif").addEventListener("submit", async (evenement) => {
+  evenement.preventDefault();
+  const cible = Number($("saisie-objectif").value);
+  if (!Number.isFinite(cible) || cible <= 0) {
+    $("message-objectif").textContent = "Saisis un montant positif en dollars.";
+    return;
+  }
+  if (!jetonReglages) await lireReglages();
+  try {
+    const reponse = await fetch("/api/objectif", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Nkap-Token": jetonReglages || "" },
+      body: JSON.stringify({ cible_usd: cible })
+    });
+    const resultat = await reponse.json();
+    $("message-objectif").textContent = resultat.message;
+    if (reponse.ok) $("saisie-objectif").value = "";
+  } catch {
+    $("message-objectif").textContent = "Le service local ne répond pas.";
+  }
+});
+
 rafraichir();
 lirePilotage();
+lireReglages();
 setInterval(rafraichir, 4000);
 setInterval(lirePilotage, 4000);
   </script>

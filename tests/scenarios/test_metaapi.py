@@ -55,7 +55,8 @@ def test_bougies_d1_cloturees_seulement(module):
     appels = passerelle.appels_bougies
     mt5.copy_rates_from_pos("EURUSDc", mt5.TIMEFRAME_D1, 1, 1)
     assert passerelle.appels_bougies == appels, "cache des bougies"
-    assert mt5.copy_rates_from_pos("EURUSDc", 16385, 1, 10) is None
+    assert len(mt5.copy_rates_from_pos("EURUSDc", mt5.TIMEFRAME_H1, 1, 10)) == 10
+    assert mt5.copy_rates_from_pos("EURUSDc", 16390, 1, 10) is None, "H6 non pris en charge"
 
 
 def test_ordres_et_refus(module):
@@ -163,6 +164,7 @@ import config as C, robot, strategie as S
 S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
 robot.configurer_log()
 robot.traiter_courtier(next(c for c in C.COURTIERS if c["nom"] == "HFM"))
+assert set(passerelle.periodes) == {"4h"}, passerelle.periodes
 print(json.dumps([list(o[:6]) + [o[6]] for o in passerelle.ordres]))
 """
 
@@ -170,7 +172,7 @@ print(json.dumps([list(o[:6]) + [o[6]] for o in passerelle.ordres]))
 def _passage(tmp_path, type_compte):
     env = {**os.environ, "MODE": "ORDRES", "HFM_ACTIF": "oui", "EXNESS_ACTIF": "non", "HFM_LOGIN": "12345",
            "HFM_SERVEUR": "HFMarketsSV-Demo2", "HFM_MARCHES": "EURUSD,XAUUSD,USOIL", "CLAUDE_ACTIF": "non",
-           "COMPTE_REEL_CONFIRME": "non", "NKAP_TP_MULTIPLE_R": ""}
+           "COMPTE_REEL_CONFIRME": "non", "NKAP_TP_MULTIPLE_R": "", "NKAP_PERIODE": ""}
     sortie = subprocess.run([sys.executable, "-c", SCRIPT, str(RACINE), str(Path(__file__).parent), type_compte],
                             cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120, check=True)
     return json.loads(sortie.stdout.strip().splitlines()[-1])

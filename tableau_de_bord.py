@@ -6,9 +6,10 @@ Il sert aussi de verrou : si le port est déjà pris, un autre robot tourne déj
 import json
 import logging
 import threading
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from secrets import compare_digest
+from secrets import compare_digest, token_urlsafe
 
 from pilotage_local import Pilotage
 
@@ -17,6 +18,8 @@ log = logging.getLogger("robot")
 PAGE = Path(__file__).resolve().parent / "interface" / "index.html"
 INSTANTANE = "{}"   # État public publié par la tâche.
 PILOTAGE: Pilotage | None = None
+JETON = token_urlsafe(32)   # Protège les réglages modifiables depuis la page locale.
+CHANGER_OBJECTIF: Callable[[object], float] | None = None
 
 
 class _Gestionnaire(BaseHTTPRequestHandler):
@@ -42,6 +45,8 @@ class _Gestionnaire(BaseHTTPRequestHandler):
             return
         if self.path == "/api/pilotage" and PILOTAGE is not None:
             self._json(200, {**PILOTAGE.etat(), "jeton": PILOTAGE.jeton})
+        elif self.path == "/api/reglages":
+            self._json(200, {"jeton": JETON, "objectif_modifiable": CHANGER_OBJECTIF is not None})
         elif self.path == "/api/etat":
             self._repondre(200, INSTANTANE.encode("utf-8"), "application/json; charset=utf-8")
         elif self.path in ("/", "/index.html"):
@@ -52,22 +57,47 @@ class _Gestionnaire(BaseHTTPRequestHandler):
         else:
             self._repondre(404, b"", "text/plain")
 
-    def do_POST(self):
-        if self.path != "/api/pilotage" or PILOTAGE is None:
-            self._json(404, {"message": "Pilotage indisponible."})
-            return
+    def _demande_valide(self, jeton: str) -> dict | None:
+        """Corps JSON d'une page locale de même origine, avec le bon jeton ; sinon réponse d'erreur."""
         if (not self._local() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}"
-                or not compare_digest(self.headers.get("X-Nkap-Token", "").encode(), PILOTAGE.jeton.encode())):
+                or not compare_digest(self.headers.get("X-Nkap-Token", "").encode(), jeton.encode())):
             self._json(403, {"message": "Demande d’origine invalide."})
-            return
+            return None
         try:
             longueur = int(self.headers.get("Content-Length", "0"))
             if not 0 < longueur <= 256:
                 raise ValueError
             demande = json.loads(self.rfile.read(longueur))
-            if not isinstance(demande, dict) or not isinstance(demande.get("mode"), str):
-                raise ValueError
+            if not isinstance(demande, dict):
+                raise ValueError  # noqa: TRY004 : traité comme une demande invalide (400)
         except (ValueError, UnicodeError):
+            self._json(400, {"message": "Demande invalide."})
+            return None
+        return demande
+
+    def do_POST(self):
+        if self.path == "/api/objectif":
+            if CHANGER_OBJECTIF is None:
+                self._json(404, {"message": "Objectif indisponible."})
+                return
+            demande = self._demande_valide(JETON)
+            if demande is None:
+                return
+            try:
+                cible = CHANGER_OBJECTIF(demande.get("cible_usd"))
+            except ValueError as erreur:
+                self._json(400, {"message": str(erreur)})
+                return
+            self._json(200, {"message": f"Objectif fixé à {cible:.2f} $ dès le prochain passage.",
+                             "cible_usd": cible})
+            return
+        if self.path != "/api/pilotage" or PILOTAGE is None:
+            self._json(404, {"message": "Pilotage indisponible."})
+            return
+        demande = self._demande_valide(PILOTAGE.jeton)
+        if demande is None:
+            return
+        if not isinstance(demande.get("mode"), str):
             self._json(400, {"message": "Demande invalide."})
             return
         code, message = PILOTAGE.demander(demande["mode"], confirmer_reel=demande.get("confirmer_reel") is True)

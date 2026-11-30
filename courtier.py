@@ -2,6 +2,7 @@
 import logging
 import os
 from math import isfinite
+from time import sleep
 
 import MetaTrader5 as mt5
 import pandas as pd
@@ -14,9 +15,14 @@ log = logging.getLogger("robot")
 TP_MULTIPLE_R_DEFAUT = 3.0
 
 
+def multiple_objectif() -> float:
+    """Multiple de la distance du stop utilisé pour la cible (NKAP_TP_MULTIPLE_R, 3 par défaut)."""
+    return float(os.getenv("NKAP_TP_MULTIPLE_R", "").strip() or TP_MULTIPLE_R_DEFAUT)
+
+
 def objectif_position(prix: float, stop: float, achat: bool, info) -> float:
     """Place la cible à un multiple de la distance entre l'entrée et le stop (3R par défaut)."""
-    multiple = float(os.getenv("NKAP_TP_MULTIPLE_R", "").strip() or TP_MULTIPLE_R_DEFAUT)
+    multiple = multiple_objectif()
     distance = prix - stop if achat else stop - prix
     pas = getattr(info, "trade_tick_size", 0) or info.point
     if not all(isfinite(v) and v > 0 for v in (prix, stop, distance, multiple, pas)):
@@ -118,11 +124,22 @@ class Courtier:
             nom = min(candidats, key=len)
         return nom if mt5.symbol_select(nom, True) else None
 
-    def bougies(self, symbole: str, nombre: int = 400) -> pd.DataFrame:
-        """Bougies journalières CLÔTURÉES (la bougie en cours est exclue)."""
-        donnees = mt5.copy_rates_from_pos(symbole, mt5.TIMEFRAME_D1, 1, nombre)
-        if donnees is None or len(donnees) == 0:
-            raise ValueError(f"{self.nom} : aucune donnée pour {symbole} {mt5.last_error()}")
+    def bougies(self, symbole: str, nombre: int = 400, essais: int = 3) -> pd.DataFrame:
+        """Bougies CLÔTURÉES de la période configurée (la bougie en cours est exclue).
+
+        Juste après l'installation, MT5 télécharge encore l'historique : la lecture est
+        alors retentée quelques fois avant d'abandonner ce symbole pour ce passage.
+        """
+        periode = getattr(mt5, f"TIMEFRAME_{C.PERIODE}")
+        for essai in range(essais):
+            donnees = mt5.copy_rates_from_pos(symbole, periode, 1, nombre)
+            if donnees is not None and len(donnees) > 0:
+                break
+            if essai + 1 < essais:
+                mt5.symbol_select(symbole, True)
+                sleep(1.0 + essai)
+        else:
+            raise ValueError(f"{self.nom} : historique {C.PERIODE} indisponible pour {symbole} {mt5.last_error()}")
         df = pd.DataFrame(donnees)
         df["time"] = pd.to_datetime(df["time"], unit="s")
         return df.set_index("time")[["open", "high", "low", "close", "tick_volume"]]

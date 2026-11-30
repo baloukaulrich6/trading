@@ -178,7 +178,7 @@ def traiter_courtier(conf: dict, planificateur=None) -> None:
             except ValueError as erreur:
                 log.warning("%s %s : analyse indisponible (%s)", c.nom, symbole, erreur)
                 if planificateur is not None:
-                    planificateur.noter_marche(c, base, symbole, None)
+                    planificateur.noter_marche(c, base, symbole, None, motif="Historique en chargement")
                 continue
             ligne = donnees.iloc[-1]
             if planificateur is not None and ligne.name != bougie:
