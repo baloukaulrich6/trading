@@ -1,4 +1,4 @@
-"""Taille de position à 1 % de risque et arrêt automatique en cas de grosse perte."""
+"""Taille de position au risque configuré et arrêt automatique en cas de grosse perte."""
 import json
 import math
 import os
@@ -7,11 +7,13 @@ import config as C
 
 
 def taille_position(capital: float, distance_stop: float, info, *,
-                    perte_par_lot: float | None = None) -> tuple[float, str]:
+                    perte_par_lot: float | None = None,
+                    budget: float | None = None) -> tuple[float, str]:
     """Volume en lots pour perdre au plus RISQUE_PAR_TRADE du capital si le stop est touché.
 
     `info` = mt5.symbol_info(symbole). Fonctionne pour les comptes standard ET cent,
     car la valeur du tick est donnée dans la devise du compte (USD ou USC).
+    `budget` plafonne en plus la perte au stop, par exemple au risque total encore disponible.
     """
     if distance_stop <= 0 or info.volume_step <= 0:
         return 0.0, "données du symbole invalides"
@@ -23,6 +25,10 @@ def taille_position(capital: float, distance_stop: float, info, *,
     if not math.isfinite(perte_par_lot) or perte_par_lot <= 0:
         return 0.0, "perte au stop indisponible"
     risque_max = capital * C.RISQUE_PAR_TRADE
+    if budget is not None:
+        if not math.isfinite(budget) or budget <= 0:
+            return 0.0, "risque total engagé : aucun budget disponible"
+        risque_max = min(risque_max, budget)
     pas = info.volume_step
 
     volume = math.floor(risque_max / perte_par_lot / pas) * pas

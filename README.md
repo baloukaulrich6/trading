@@ -5,7 +5,7 @@ Robot Python pour MetaTrader 5 (Exness et HFM), sur graphique journalier.
 - **Module Turtles** : suit les tendances (cassure du plus haut ou plus bas de 20 jours).
 - **Module contrarien** : achète la panique quand le marché tourne en cycles (RSI sur 2 jours).
 - **Détecteur de régime** : l'Even Better Sinewave de John Ehlers choisit le module actif.
-- **Risque** : 1 % du capital par trade, 4 positions au maximum, arrêt si le capital perd 20 %.
+- **Risque** : 1,5 % du capital par trade, 4 % au plus pour toutes les positions ouvertes, 4 positions au maximum, arrêt si le capital perd 20 %.
 - **Claude** : revue consultative des opérations passées. L'exécution ne dépend pas de l'API.
 
 ## Installation (PC Windows)
@@ -37,13 +37,25 @@ Ouvre `tableau_analyse.html` dans ton navigateur après l'exécution. Le compte 
 
 Depuis PowerShell, lance `powershell -NoProfile -ExecutionPolicy Bypass -File .\Installer_Automatique.ps1`. La tâche démarre immédiatement et à chaque ouverture de ta session Windows. Laisse le PC éveillé et le lecteur du projet accessible dans ta session. La tâche relit MT5 environ toutes les 15 secondes. Le robot utilise la dernière clôture D1 confirmée par HFM et ne tente qu'une entrée par symbole et par clôture. Il réévalue les signaux si le solde change, et bloque les nouvelles entrées sans fonds ou sans signal admissible.
 
-La tâche lit le fichier `.env`. Pour le réel, active `HFM_ACTIF=oui`, `EXNESS_ACTIF=non`, `MODE=ORDRES` et `COMPTE_REEL_CONFIRME=oui`, puis redémarre la tâche après un changement. Avec `NKAP_CHOIX_MODE=oui`, ces réglages sélectionnent Réel dès le démarrage. Le mode par défaut sans confirmation reste Observation. Désactive `NKAP_FANTOME` pour l’exécution. Pour surveiller aussi l’or, le bitcoin et l’ether, inclus `XAUUSD,BTCUSD,ETHUSD` dans `HFM_MARCHES` si tu personnalises cette liste. Le terminal doit proposer les symboles correspondants pour le compte actif. Quand la tâche tourne, utilise l'interface pour l'observer et évite de lancer `robot.py` en parallèle.
+La tâche lit le fichier `.env`. Pour le réel, active `HFM_ACTIF=oui`, `EXNESS_ACTIF=non`, `MODE=ORDRES` et `COMPTE_REEL_CONFIRME=oui`, puis redémarre la tâche après un changement. Avec `NKAP_CHOIX_MODE=oui`, ces réglages sélectionnent Réel dès le démarrage. Le mode par défaut sans confirmation reste Observation. Désactive `NKAP_FANTOME` pour l’exécution. Sans `HFM_MARCHES`, le robot surveille onze paires de devises, l’or, l’argent, les pétroles WTI et Brent, le bitcoin et l’ether. Si tu personnalises cette liste, inclus les symboles de base voulus, par exemple `XAUUSD,XAGUSD,USOIL,BTCUSD`. Le terminal doit proposer les symboles correspondants pour le compte actif. Quand la tâche tourne, utilise l'interface pour l'observer et évite de lancer `robot.py` en parallèle.
 
 Le tableau de trading Nkap est accessible à `http://127.0.0.1:8765` depuis le navigateur de la machine où tourne la tâche. Il affiche les cotations bid/ask, les bougies D1, les positions, le journal filtrable et les résultats du jour et de la semaine des opérations identifiées comme celles du robot par MT5. `Ouvrir_Trading.vbs` conserve le tableau Windows. Les nouvelles entrées automatiques sont possibles du lundi au vendredi, de 09 h à minuit par défaut, heure de Douala. Ajuste `HEURE_EXECUTION` et `HEURE_LIMITE` dans `.env` si nécessaire. Utilise `00:00` comme heure de fin pour minuit. Les règles de clôture continuent d'être évaluées hors de cette fenêtre.
 
 Les rapports locaux sont conservés dans `rapports_automatiques`. Pour les recevoir sur Telegram, crée un bot avec @BotFather, mets son jeton dans `TELEGRAM_TOKEN` dans `.env`, envoie un message au bot et lance `python notifications.py` pour retrouver ton `TELEGRAM_CHAT_ID`. Relance la tâche après configuration. Les alertes couvrent les exécutions MT5 identifiées, avec un bilan le soir en semaine et le samedi à partir de 10 h, heure de Douala. Le rapport est calculé dans la devise du compte.
 
 Relance l'installateur avec `-Statut` pour lire le dernier rapport et l'état de la tâche, avec `-Pause` pour désactiver et arrêter la tâche, ou avec `-Desinstaller` pour la retirer. Le lancement de l'installateur sans argument la réactive. Les positions déjà ouvertes restent chez HFM et demeurent visibles dans MT5.
+
+### Trader sans MetaTrader 5 local (MetaApi)
+
+HFM WebTrader n'offre pas d'API publique. Pour faire tourner Nkap sur une machine sans terminal MT5 (Linux, Mac ou Windows), le robot peut passer par MetaApi, un service cloud tiers et payant qui maintient la connexion au compte HFM MT5 sur ses serveurs. La stratégie, les tailles, les stops, les confirmations du compte réel et les limites de risque restent identiques.
+
+1. Crée un compte sur metaapi.cloud, ajoute ton compte HFM MT5 (login, mot de passe principal, serveur, par exemple `HFMarketsSV-Live Server 2`) et déploie-le.
+2. Dans les réglages du compte MetaApi, mets le **magic** à `20261121`. Sans cela, Nkap ne reconnaît pas ses positions : elles échappent aux limites de positions, au risque total et aux sorties de stratégie. Le journal `robot.log` signale tout écart.
+3. Copie le jeton API et l'identifiant du compte MetaApi dans `METAAPI_JETON` et `METAAPI_COMPTE_ID` dans `.env`, avec `HFM_ACTIF=oui`, `EXNESS_ACTIF=non`, `HFM_LOGIN` et `HFM_SERVEUR` identiques au compte MetaApi.
+4. Installe `python -m pip install -e ".[metaapi]"`, puis lance `python nkap_cloud.py --une-fois` en `MODE=TEST` pour vérifier la connexion.
+5. Lance `python nkap_cloud.py` pour la surveillance continue. Le tableau reste à `http://127.0.0.1:8765` sur la machine qui exécute le robot.
+
+La machine doit rester allumée et connectée. Le suivi graphique `SuiviRobot` dans MT5 n'est pas alimenté dans ce mode. MetaApi ne propose pas d'équivalent à `order_check` : Nkap vérifie localement le stop, le volume et la marge avant l'envoi. Un délai ou une coupure pendant l'envoi est traité comme un échec sans nouvel essai ; au passage suivant, une position déjà ouverte sur le symbole bloque tout doublon.
 
 ### Déplacer le robot vers OVHcloud
 
@@ -59,7 +71,7 @@ Sur un compte HFM en USC, ouvre les graphiques des symboles Cent, par exemple `X
 
 Le robot effectue un passage par lancement sur les dernières bougies D1 clôturées. En `MODE=ORDRES`, vérifie dans **Outils → Options → Expert Advisors** que le trading algorithmique est autorisé, y compris via l'API Python. Le passage sur un compte non-démo exige également `COMPTE_REEL_CONFIRME=oui`. Le solde, le volume minimal, la marge et les règles du courtier peuvent empêcher l'exécution d'un ordre.
 
-Chaque nouvelle position est envoyée avec un stop et un take profit côté MT5. Par défaut, le TP est à 1R, soit la même distance que le stop. Le réglage `NKAP_TP_MULTIPLE_R` dans `.env` fixe ce multiple. En mode ordres, Nkap équipe aussi ses propres positions ouvertes sans TP quand leur stop permet de calculer la cible. Si la cotation de sortie a déjà franchi la cible au moment du relevé, il demande la clôture au marché. Les signaux d'entrée et les sorties de stratégie restent basés sur D1.
+Chaque nouvelle position est envoyée avec un stop et un take profit côté MT5. Par défaut, le TP est à 3R, soit trois fois la distance du stop (ratio risque/gain 1:3). Le réglage `NKAP_TP_MULTIPLE_R` dans `.env` fixe ce multiple. En mode ordres, Nkap équipe aussi ses propres positions ouvertes sans TP quand leur stop permet de calculer la cible. Si la cotation de sortie a déjà franchi la cible au moment du relevé, il demande la clôture au marché. Les signaux d'entrée et les sorties de stratégie restent basés sur D1.
 
 Le passage réel suit les signaux, les contrôles de risque et les règles MT5. La revue Claude démarre en arrière-plan au premier relevé disponible de la journée si `CLAUDE_ACTIF=oui` et si une clé API est présente. Elle analyse le journal et les exécutions passées et affiche des propositions à tester. La revue ne modifie pas le code, les positions ni les paramètres d'exécution.
 
@@ -75,6 +87,8 @@ Le passage réel suit les signaux, les contrôles de risque et les règles MT5. 
 | `revue_claude.py` | Revue quotidienne indépendante de l’envoi d’ordres |
 | `veto_claude.py` | Diagnostics historiques de l’API Claude |
 | `robot.py` | Programme principal |
+| `nkap_cloud.py` | Lancement sans MT5 local, via MetaApi |
+| `metaapi_mt5.py` | Accès MetaApi au format du module MetaTrader5 |
 | `backtest.py` | Test sur l'historique |
 | `verifier_connexion.py` | Diagnostic avant de lancer le robot |
 | `tests_robot.py` | Tests automatiques |

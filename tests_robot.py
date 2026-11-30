@@ -130,8 +130,28 @@ def test_taille_position():
                                  volume_min=0.01, volume_max=200, volume_step=0.01)
     assert R.taille_position(100, 0.0100, standard)[0] == 0.0, "100 $ standard devrait refuser"
     assert R.taille_position(100, 0.0010, standard)[0] == 0.01
-    assert R.taille_position(10000, 0.0100, cent)[0] == 10.0
-    print("OK taille de position (standard refusé à 100 $, cent accepté)")
+    assert R.taille_position(10000, 0.0100, cent)[0] == 15.0, "1,5 % de 10 000 USC"
+    assert R.taille_position(10000, 0.0100, cent, budget=50)[0] == 5.0, "budget total restant"
+    assert R.taille_position(10000, 0.0100, cent, budget=0)[0] == 0.0, "risque total épuisé"
+    print("OK taille de position (standard refusé à 100 $, cent accepté, budget total)")
+
+
+def test_risque_ouvert():
+    from unittest.mock import patch
+
+    courtier = robot.Courtier(C.COURTIERS[0])
+    vente = types.SimpleNamespace(symbol="EURUSDm", magic=C.MAGIC, type=1, volume=0.04,
+                                  price_open=0.66428, sl=0.67515)
+    protegee = types.SimpleNamespace(symbol="EURUSDm", magic=C.MAGIC, type=0, volume=1,
+                                     price_open=1.1, sl=1.2)
+    calcul = lambda t, s, v, ouverture, stop: -abs(stop - ouverture) * v * 1000  # noqa: E731
+    with patch.object(faux, "positions_get", return_value=[vente, protegee]), \
+         patch.object(faux, "order_calc_profit", side_effect=calcul):
+        assert abs(courtier.risque_ouvert() - 0.4348) < 1e-9, "stop au-delà de l'entrée = 0"
+    sans_stop = types.SimpleNamespace(**{**vars(vente), "sl": 0})
+    with patch.object(faux, "positions_get", return_value=[sans_stop]):
+        assert courtier.risque_ouvert() == float("inf"), "position sans stop : risque inconnu"
+    print("OK risque ouvert (4 % au plus pour l'ensemble des positions)")
 
 
 def test_veto():
@@ -202,11 +222,25 @@ def test_objectif_position_existante():
             assert envoi.call_count == 1
 
 
+def test_objectif_par_defaut_trois_r():
+    from unittest.mock import patch
+
+    from courtier import objectif_position
+
+    info = types.SimpleNamespace(trade_tick_size=0.00001, point=0.00001, digits=5)
+    with patch.dict(os.environ, {"NKAP_TP_MULTIPLE_R": ""}):
+        assert objectif_position(0.66428, 0.67515, False, info) == 0.63167
+        assert objectif_position(1.10000, 1.09000, True, info) == 1.13
+    print("OK objectif par défaut à 3R (ratio 1:3)")
+
+
 if __name__ == "__main__":
     test_indicateurs()
     test_taille_position()
+    test_risque_ouvert()
     test_veto()
     test_backtest()
     test_securite_ordres()
     test_objectif_position_existante()
+    test_objectif_par_defaut_trois_r()
     print("\nTous les tests sont passés.")

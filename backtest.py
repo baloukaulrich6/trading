@@ -1,6 +1,6 @@
 """Backtest des modules Turtles + contrarien sur l'historique journalier de MT5.
 
-Résultats en « R » : 1R = la perte prévue si le stop est touché (1 % du capital).
+Résultats en « R » : 1R = la perte prévue si le stop est touché (RISQUE_PAR_TRADE du capital).
 L'écart (spread) actuel est déduit de chaque trade. Les swaps ne sont PAS comptés.
 """
 import sys

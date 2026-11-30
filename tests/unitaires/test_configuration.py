@@ -10,7 +10,7 @@ def test_configuration_versionnee():
     univers, champion, limites = charger_config(Path("config"))
     assert univers.marches[0].alias["HFM"] == ["EURUSDc"]
     assert champion.entree_turtles == 20
-    assert limites.risque_base == 0.01
+    assert limites.risque_base == 0.015
 
 
 def test_limites_et_secrets():
