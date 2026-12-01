@@ -108,20 +108,25 @@ class Courtier:
         return mt5.symbol_info(symbole)
 
     def trouver_symbole(self, base: str):
-        """Trouve le vrai nom du symbole chez le courtier (EURUSD, EURUSDm, EURUSDc...)."""
+        """Trouve le vrai nom du symbole chez le courtier (EURUSD, EURUSDm, EURUSDc...).
+
+        Chez HFM, les CFD sur cryptomonnaies sont préfixés par « # » (#BTCUSD) : ce préfixe
+        est essayé après le nom de base.
+        """
         compte = self.infos_compte() if self.nom == "HFM" else None
+        racines = [base] if base.startswith("#") else [base, "#" + base]
         if compte is not None and compte.currency.upper() == "USC":
-            nom = base + "c"
-            if mt5.symbol_info(nom) is None:
-                return None
-        elif mt5.symbol_info(base) is not None:
-            nom = base
+            nom = next((r + "c" for r in racines if mt5.symbol_info(r + "c") is not None), None)
         else:
-            candidats = [s.name for s in (mt5.symbols_get(group=f"{base}*") or [])
-                         if s.name.startswith(base)]
-            if not candidats:
-                return None
-            nom = min(candidats, key=len)
+            nom = next((r for r in racines if mt5.symbol_info(r) is not None), None)
+            for racine in racines if nom is None else ():
+                candidats = [s.name for s in (mt5.symbols_get(group=f"{racine}*") or [])
+                             if s.name.startswith(racine)]
+                if candidats:
+                    nom = min(candidats, key=len)
+                    break
+        if nom is None:
+            return None
         return nom if mt5.symbol_select(nom, True) else None
 
     def bougies(self, symbole: str, nombre: int = 400, essais: int = 3) -> pd.DataFrame:

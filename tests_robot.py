@@ -259,6 +259,29 @@ def test_bougies_periode_et_nouvel_essai():
     print("OK bougies H4 avec nouvel essai pendant le chargement de l'historique")
 
 
+def test_symboles_crypto_prefixes():
+    from unittest.mock import patch
+
+    courtier = robot.Courtier({**C.COURTIERS[1], "login": 1, "serveur": "HFMarketsGlobal-Live20"})
+    disponibles = {"#BTCUSD", "#ETHUSD", "EURUSD", "#BTCUSDc"}
+
+    def info(nom):
+        return types.SimpleNamespace(name=nom) if nom in disponibles else None
+
+    compte = types.SimpleNamespace(currency="USD")
+    with patch.object(faux, "symbol_info", side_effect=info), \
+         patch.object(faux, "symbols_get", return_value=[]), \
+         patch.object(courtier, "infos_compte", return_value=compte):
+        assert courtier.trouver_symbole("BTCUSD") == "#BTCUSD"
+        assert courtier.trouver_symbole("#ETHUSD") == "#ETHUSD"
+        assert courtier.trouver_symbole("EURUSD") == "EURUSD", "le nom exact reste prioritaire"
+        assert courtier.trouver_symbole("BCHUSD") is None
+        compte.currency = "USC"
+        assert courtier.trouver_symbole("BTCUSD") == "#BTCUSDc"
+        assert courtier.trouver_symbole("ETHUSD") is None
+    print("OK symboles crypto préfixés par # chez HFM")
+
+
 if __name__ == "__main__":
     test_indicateurs()
     test_taille_position()
@@ -269,4 +292,5 @@ if __name__ == "__main__":
     test_objectif_position_existante()
     test_objectif_par_defaut_trois_r()
     test_bougies_periode_et_nouvel_essai()
+    test_symboles_crypto_prefixes()
     print("\nTous les tests sont passés.")
