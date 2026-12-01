@@ -84,7 +84,7 @@ def analyser_marche(courtier, base, facteur, scenarios):
 def colonnes_analyse(scenarios):
     return (
         "Symbole MT5", "Bougie D1", "Clôture", "Régime", "RSI 2 j", "Signal", "Stop indicatif",
-        "Lot minimal", "Perte au stop (lot min.)", f"Capital min. à {C.RISQUE_PAR_TRADE:.0%}",
+        "Lot minimal", "Perte au stop (lot min.)", f"Capital min. à {C.RISQUE_PAR_TRADE:.1%}",
         *(montant_usd(montant) for montant in scenarios),
     )
 
@@ -154,7 +154,7 @@ def main() -> int:
 <p>Calcul du {date} · Dernières bougies journalières clôturées · Aucun ordre</p>
 {''.join(sections)}
 <p>Les colonnes en USD comparent des capitaux fictifs. Le capital minimal est estimé
-à partir de la distance du stop ({C.STOP_EN_N:g} ATR), du risque par position ({C.RISQUE_PAR_TRADE:.0%})
+à partir de la distance du stop ({C.STOP_EN_N:g} ATR), du risque par position ({C.RISQUE_PAR_TRADE:.1%})
 et des caractéristiques MT5 du symbole. Ce seuil ne tient pas compte de la marge, des frais,
 du glissement ni des conditions de dépôt du courtier.</p>
 </main></body></html>""", encoding="utf-8",

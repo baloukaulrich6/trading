@@ -10,6 +10,15 @@ def _oui(nom, defaut="non"):
     return os.getenv(nom, defaut).strip().lower() in ("oui", "yes", "true", "1")
 
 
+def _nombre(nom: str, defaut: float, minimum: float, maximum: float) -> float:
+    """Réglage numérique de .env, refusé hors des bornes pour éviter une faute de frappe."""
+    texte = os.getenv(nom, "").strip().replace(",", ".")
+    valeur = float(texte) if texte else defaut
+    if not minimum <= valeur <= maximum:
+        raise ValueError(f"{nom} doit être compris entre {minimum:g} et {maximum:g}.")
+    return valeur
+
+
 # TEST : observation. ORDRES : exécution, soumise à la confirmation du compte réel.
 MODE = os.getenv("MODE", "TEST").strip().upper()
 if MODE in ("LIVE", "REEL", "RÉEL"):
@@ -32,8 +41,12 @@ if PERIODE not in DUREES_PERIODE:
 SYMBOLES = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"]
 
 # Gestion du risque
-RISQUE_PAR_TRADE = 0.015     # 1,5 % du capital par trade (accord écrit du 30/11/2026)
-RISQUE_TOTAL = 0.04          # 4 % au plus pour l'ensemble des positions ouvertes du robot
+# Risque par trade et risque total, en % du capital (.env : NKAP_RISQUE_PCT, NKAP_RISQUE_TOTAL_PCT).
+# 1,5 % et 4 % par défaut. Plafonds absolus : 10 % par trade et 20 % au total (accord écrit du 01/12/2026).
+RISQUE_PAR_TRADE = _nombre("NKAP_RISQUE_PCT", 1.5, 0.1, 10.0) / 100
+RISQUE_TOTAL = _nombre("NKAP_RISQUE_TOTAL_PCT", 4.0, 0.1, 20.0) / 100
+if RISQUE_TOTAL < RISQUE_PAR_TRADE:
+    raise ValueError("NKAP_RISQUE_TOTAL_PCT doit être au moins égal à NKAP_RISQUE_PCT.")
 MAX_POSITIONS = 4            # positions ouvertes au maximum par courtier
 SEUIL_ARRET = 0.80           # arrêt des nouveaux trades si le capital tombe sous 80 % du départ
 
@@ -41,7 +54,7 @@ SEUIL_ARRET = 0.80           # arrêt des nouveaux trades si le capital tombe so
 TURTLES_ENTREE = 20          # cassure du plus haut / plus bas de 20 jours
 TURTLES_SORTIE = 10          # sortie sur le plus bas / plus haut de 10 jours
 ATR_PERIODE = 20             # N = ATR sur 20 jours
-STOP_EN_N = 2.0              # stop à 2N
+STOP_EN_N = _nombre("NKAP_STOP_ATR", 2.0, 0.5, 4.0)  # stop à 2N par défaut (NKAP_STOP_ATR)
 
 # Détecteur de régime (Even Better Sinewave d'Ehlers)
 EBSW_DUREE = 40
