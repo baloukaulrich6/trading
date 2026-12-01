@@ -54,6 +54,8 @@ SEUIL_ARRET = 0.80           # arrêt des nouveaux trades si le capital tombe so
 TURTLES_ENTREE = 20          # cassure du plus haut / plus bas de 20 jours
 TURTLES_SORTIE = 10          # sortie sur le plus bas / plus haut de 10 jours
 ATR_PERIODE = 20             # N = ATR sur 20 jours
+# Pas de nouvelle entrée N minutes avant et après une annonce forte (0 désactive le filtre).
+ANNONCES_MINUTES = _nombre("NKAP_ANNONCES_MINUTES", 30, 0, 240)
 STOP_EN_N = _nombre("NKAP_STOP_ATR", 2.0, 0.5, 4.0)  # stop à 2N par défaut (NKAP_STOP_ATR)
 
 # Détecteur de régime (Even Better Sinewave d'Ehlers)

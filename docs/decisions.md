@@ -58,3 +58,13 @@ Sur un compte Premium de 19,60 USD, le lot minimal risquait 3,40 à 4,81 USD en 
 `NKAP_RISQUE_TOTAL_PCT` les limites du lanceur historique, plafonnées à 10 % et 20 %. Les
 valeurs par défaut restent 2 ATR, 1,5 % et 4 %. Un stop plus court rapproche la sortie du bruit
 et du spread ; ce réglage n'a pas été validé hors échantillon.
+
+## 1er décembre 2026 : annonces économiques et actualités
+
+- Le module Python de MT5 n'expose ni les nouvelles ni le calendrier. L'expert
+  `CalendrierNkap.mq5`, sans fonction de trading, exporte le calendrier en UTC dans le dossier
+  commun de MT5. Le robot reporte toute nouvelle entrée à moins de `NKAP_ANNONCES_MINUTES` d'une
+  annonce à fort impact sur une devise du symbole. Sans fichier, aucun filtre ne s'applique et le
+  tableau le signale. L'expert n'a pas été compilé depuis le cloud.
+- `actus_claude.py` fait lire à Claude les titres du flux FXStreet, au plus une fois par créneau
+  de quatre heures. L'avis est affiché sans effet sur les ordres : son apport n'est pas mesuré.

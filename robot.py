@@ -100,6 +100,14 @@ def chercher_entree(c: Courtier, symbole: str, ligne, capital: float, envoyer: b
         log.info("%s %s : signal %s ignoré (%s)", c.nom, symbole, module, motif_taille)
         journaliser(**base_journal, action="refus taille", resultat="ignoré", raison=motif_taille)
         return False
+    annonce = planificateur.annonce_bloquante(symbole) if planificateur is not None else None
+    if annonce is not None:
+        motif_annonce = (f"annonce {annonce.devise} à {annonce.instant:%H:%M} UTC ({annonce.titre}) : "
+                         "pas de nouvelle entrée autour de l'annonce")
+        publier(c.login, symbole, f"Signal {sens} · {motif_annonce}")
+        log.info("%s %s : signal %s reporté (%s)", c.nom, symbole, module, motif_annonce)
+        journaliser(**base_journal, volume=volume, action="annonce", resultat="reporté", raison=motif_annonce)
+        return False
     if planificateur is not None and not planificateur.reserver(c, symbole, ligne.name):
         return False
 

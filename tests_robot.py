@@ -282,6 +282,30 @@ def test_symboles_crypto_prefixes():
     print("OK symboles crypto préfixés par # chez HFM")
 
 
+def test_annonce_reporte_l_entree():
+    from datetime import UTC, datetime
+
+    from calendrier_eco import Annonce
+
+    annonce = Annonce(datetime(2026, 12, 2, 13, 30, tzinfo=UTC), "USD", 3, "CPI")
+    planificateur = types.SimpleNamespace(annonce_bloquante=lambda symbole: annonce,
+                                          reserver=lambda *a: (_ for _ in ()).throw(AssertionError("réservé")))
+    ligne = S.preparer(bougies("EURUSDm")).iloc[-1]
+    S_original = S.signal_entree
+    S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
+    faux.ENVOIS.clear()
+    try:
+        courtier = robot.Courtier(C.COURTIERS[0])
+        courtier.connecter()
+        assert not robot.chercher_entree(courtier, "EURUSDm", ligne, 10000, True, "", planificateur)
+    finally:
+        S.signal_entree = S_original
+    assert not faux.ENVOIS, "aucun ordre autour d'une annonce forte"
+    with open(C.FICHIER_JOURNAL, encoding="utf-8") as journal:
+        assert ";annonce;" in journal.read().splitlines()[-1]
+    print("OK signal reporté autour d'une annonce forte")
+
+
 if __name__ == "__main__":
     test_indicateurs()
     test_taille_position()
@@ -293,4 +317,5 @@ if __name__ == "__main__":
     test_objectif_par_defaut_trois_r()
     test_bougies_periode_et_nouvel_essai()
     test_symboles_crypto_prefixes()
+    test_annonce_reporte_l_entree()
     print("\nTous les tests sont passés.")

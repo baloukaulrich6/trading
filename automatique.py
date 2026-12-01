@@ -22,6 +22,8 @@ from pilotage_local import Pilotage
 import rapport
 import robot
 from revue_claude import RevueQuotidienne
+from actus_claude import ContexteActus
+from calendrier_eco import Calendrier
 import tableau_de_bord
 from univers_marches import marches
 
@@ -62,6 +64,9 @@ class Planificateur:
         self.observations = {}
         self.marches = {}
         self.revue_claude = RevueQuotidienne(BASE / "automatique.sqlite3")
+        self.actus = ContexteActus(BASE / "automatique.sqlite3")
+        self.calendrier = Calendrier(lambda: getattr(mt5.terminal_info(), "commondata_path", None),
+                                     C.ANNONCES_MINUTES)
         self.clotures_revue = []
         objectif = Objectif.configurer()
         self.suivi_objectif = SuiviObjectif(BASE / "automatique.sqlite3", objectif) if objectif else None
@@ -95,6 +100,9 @@ class Planificateur:
                 self.fantome.observer(courtier.nom, marche, donnees, p, datetime.now(timezone.utc))
             )
 
+    def annonce_bloquante(self, symbole):
+        return self.calendrier.annonce_bloquante(symbole, datetime.now(timezone.utc))
+
     def entrees_permises(self):
         return fenetre_entree(datetime.now(timezone.utc))
 
@@ -121,7 +129,8 @@ class Planificateur:
 
     def nouveau(self, courtier, symbole, bougie, solde, positions):
         cle = (courtier.serveur.casefold(), courtier.login, symbole)
-        observation = (bougie, solde, tuple(p.ticket for p in positions), C.MODE, self.entrees_permises())
+        observation = (bougie, solde, tuple(p.ticket for p in positions), C.MODE, self.entrees_permises(),
+                       self.annonce_bloquante(symbole) is not None)
         precedent = self.observations.get(cle)
         self.observations[cle] = observation
         return observation != precedent
@@ -242,11 +251,17 @@ class Planificateur:
             "decisions": [{**e, "detail": (e["detail"] or "")[:300]} for e in evenements],
             "note": "Le journal ancien peut contenir plusieurs modes ou comptes.",
         })
+        annonces = self.calendrier.prochaines(datetime.now(timezone.utc))
+        self.actus.demarrer(datetime.now(timezone.utc),
+                            sorted({m["marche"] for r in self.rapports for m in r["marches"]}))
         tableau_de_bord.INSTANTANE = json.dumps({
             "nom": os.getenv("NOM_MASCOTTE", "Nkap"),
             "mode": C.MODE, "maj": etat["heure"],
             "revue_claude_active": bool(C.CLAUDE_ACTIF and C.ANTHROPIC_API_KEY),
             "revue_claude": self.revue_claude.derniere(),
+            "actus": self.actus.dernier() if self.actus.actif() else None,
+            "calendrier": {"etat": self.calendrier.etat, "minutes": C.ANNONCES_MINUTES,
+                           "annonces": annonces},
             "message": statut, "humeur": "veille" if self.rapports else "erreur",
             "entrees_ouvertes": self.entrees_permises(),
             "risque_pct": C.RISQUE_PAR_TRADE * 100,
