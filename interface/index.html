@@ -307,6 +307,17 @@ canvas { display: block; width: 100%; height: 100%; }
       </article>
     </section>
 
+    <section class="grille-operations" aria-label="Contexte de marché">
+      <article class="panneau">
+        <header class="panneau-entete"><div><h2>Annonces à fort impact</h2><p id="etat-calendrier">Calendrier économique MT5</p></div></header>
+        <div id="annonces" class="positions"></div>
+      </article>
+      <article class="panneau">
+        <header class="panneau-entete"><div><h2>Actualités vues par Claude</h2><p>Avis consultatif, sans effet sur les ordres</p></div></header>
+        <div id="actus" class="vide"></div>
+      </article>
+    </section>
+
     <section class="panneau" id="fantome" hidden>
       <header class="panneau-entete"><div><h2>Observation fantôme</h2><p>Comparaison des versions EBSW et ER</p></div></header>
       <div id="observations" class="positions"></div>
@@ -504,6 +515,12 @@ function montrerCompagnon(frais) {
     if (etat.entrees_ouvertes === false) conseils.push("Entrées fermées pour l’instant (fenêtre " + etat.heure_entree + "–" + etat.heure_limite + ", heure de Douala).");
     const chargement = marches.filter((m) => m.statut === "Historique en chargement").length;
     if (chargement) conseils.push(chargement + " marché(s) chargent encore leur historique dans MT5 : ouvre leur graphique " + periodeActive() + " si ça dure.");
+    const maintenant = Date.now();
+    const bloquante = (etat.calendrier?.annonces || []).find((a) => Date.parse(a.debut_blocage) <= maintenant && maintenant <= Date.parse(a.fin_blocage));
+    const prochaine = (etat.calendrier?.annonces || []).find((a) => Date.parse(a.debut_blocage) > maintenant);
+    if (bloquante) conseils.push("Annonce " + bloquante.devise + " (" + bloquante.titre + ") : pas de nouvelle entrée sur les marchés en " + bloquante.devise + " jusqu’à " + temps.format(new Date(bloquante.fin_blocage)).slice(0, 5) + ".");
+    else if (prochaine) conseils.push("Prochaine annonce forte : " + prochaine.devise + " à " + heureDouala(prochaine.utc) + " (" + prochaine.titre + ").");
+    if (etat.calendrier?.etat === "absent" && etat.calendrier.minutes > 0) conseils.push("Calendrier absent : installe l’expert CalendrierNkap dans MT5 pour éviter les annonces.");
     const refus = (etat.evenements || []).filter((e) => e.action === "refus taille").length;
     if (refus) conseils.push(refus + " signal(aux) récent(s) refusé(s) : même 0,01 lot risquait plus que le budget autorisé.");
     const cible = Number.isFinite(a?.cible_usd) ? a.cible_usd : etat.objectif_cible_usd;
@@ -514,7 +531,58 @@ function montrerCompagnon(frais) {
   $("robot-titre").textContent = titre;
   $("robot-titre").dataset.ton = ton;
   $("robot-message").textContent = message;
-  $("robot-conseils").replaceChildren(...conseils.slice(0, 4).map((texte) => noeud("li", texte)));
+  $("robot-conseils").replaceChildren(...conseils.slice(0, 5).map((texte) => noeud("li", texte)));
+}
+
+const heureDouala = (iso) => { const d = new Date(iso); return Number.isFinite(d.valueOf()) ? dateCourte.format(d) + " " + temps.format(d).slice(0, 5) : "—"; };
+
+function montrerContexte() {
+  const cal = etat.calendrier;
+  const etats = { ok: "Calendrier MT5 à jour", ancien: "Calendrier pas mis à jour depuis plus de 2 h", absent: "Calendrier absent : installe l’expert CalendrierNkap dans MT5" };
+  $("etat-calendrier").textContent = cal ? (etats[cal.etat] || "Calendrier économique MT5")
+    + (cal.minutes > 0 ? " · pas d’entrée " + format.format(cal.minutes).replace(",00", "") + " min avant et après" : " · filtre désactivé") : "Calendrier économique MT5";
+  const annonces = cal?.annonces || [];
+  if (!annonces.length) {
+    $("annonces").replaceChildren(noeud("p", cal?.etat === "ok" ? "Aucune annonce forte dans les 24 prochaines heures." : "Aucune donnée de calendrier.", "vide"));
+  } else {
+    const table = noeud("table", "", "chiffres");
+    const titres = table.createTHead().insertRow();
+    ["Heure (Douala)", "Devise", "Annonce", "Entrées bloquées"].forEach((t) => titres.append(noeud("th", t)));
+    const corps = table.createTBody();
+    const maintenant = Date.now();
+    for (const a of annonces) {
+      const ligne = corps.insertRow();
+      const actif = Date.parse(a.debut_blocage) <= maintenant && maintenant <= Date.parse(a.fin_blocage);
+      [heureDouala(a.utc), a.devise, a.titre, temps.format(new Date(a.debut_blocage)).slice(0, 5) + "–" + temps.format(new Date(a.fin_blocage)).slice(0, 5)]
+        .forEach((v, i) => { const c = ligne.insertCell(); c.textContent = v; if (i === 3 && actif) c.className = "negatif"; });
+    }
+    $("annonces").replaceChildren(table);
+  }
+  const actus = etat.actus;
+  const bloc = $("actus");
+  if (!actus) {
+    bloc.replaceChildren(noeud("p", "Lecture des actualités inactive : il faut CLAUDE_ACTIF=oui et une clé ANTHROPIC_API_KEY dans .env."));
+  } else if (actus.statut !== "disponible") {
+    bloc.replaceChildren(noeud("p", "Actualités indisponibles · " + (actus.erreur || "nouvel essai au prochain créneau")));
+  } else {
+    const contenu = [noeud("p", heureDouala(actus.creneau) + " · " + actus.resume)];
+    if (actus.marches?.length) {
+      const liste = noeud("ul");
+      liste.append(...actus.marches.map((m) => {
+        const li = noeud("li", "");
+        const biais = noeud("strong", m.marche + " " + m.biais, m.biais === "haussier" ? "positif" : m.biais === "baissier" ? "negatif" : "");
+        li.append(biais, document.createTextNode(" · " + m.raison));
+        return li;
+      }));
+      contenu.push(liste);
+    }
+    if (actus.prudence?.length) {
+      const liste = noeud("ul");
+      liste.append(...actus.prudence.map((p) => noeud("li", "Prudence : " + p)));
+      contenu.push(liste);
+    }
+    bloc.replaceChildren(...contenu);
+  }
 }
 
 function montrerMarches() {
@@ -565,6 +633,7 @@ function classification(e) {
   if (action === "veto" || e.type === "veto") return ["Veto Claude", "attention", "blocages"];
   if (action === "refus taille") return ["Risque hors limite", "attention", "blocages"];
   if (action === "objectif") return ["Arrêt objectif", "attention", "blocages"];
+  if (action === "annonce") return ["Reporté : annonce", "attention", "blocages"];
   if (resultat === "non envoyé") return ["Ordre non envoyé", "negatif", "blocages"];
   return [action || "Décision", "", e.mode === "TEST" ? "test" : "info"];
 }
@@ -732,6 +801,7 @@ function afficher(frais) {
   montrerMarches();
   montrerCompte();
   montrerCompagnon(frais);
+  montrerContexte();
   if (!jeton) $("aide-mode").hidden = !frais || Boolean(etat.choix_mode);
   montrerJournal();
   dessiner();
