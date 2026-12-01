@@ -65,3 +65,14 @@ def test_dossier_conserve_pendant_une_deconnexion(tmp_path):
     assert calendrier.prochaines(MAINTENANT), "publication hors connexion : annonces conservées"
     connecte[0], horloge[0] = str(tmp_path), 75.0
     assert calendrier.annonce_bloquante("EURUSD", MAINTENANT) is not None and calendrier.etat == "ok"
+
+
+def test_accents_de_l_expert(tmp_path):
+    from calendrier_eco import decoder, lire
+
+    texte = "utc;devise;importance;evenement\n1796000000;EUR;3;Discours de la présidente de la BCE\n"
+    for encodage in ("cp1252", "utf-8", "utf-16"):
+        chemin = tmp_path / f"{encodage}.csv"
+        chemin.write_bytes(texte.encode(encodage))
+        assert lire(chemin)[0].titre == "Discours de la présidente de la BCE", encodage
+    assert decoder("Offres d’emploi".encode("cp1252")) == "Offres d’emploi"

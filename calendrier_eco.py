@@ -6,6 +6,7 @@ pas de nouvelle position quand une annonce à fort impact sur une devise du symb
 la fenêtre NKAP_ANNONCES_MINUTES, avant ou après l'heure prévue.
 """
 import csv
+import io
 import re
 import time
 from collections.abc import Callable
@@ -40,10 +41,20 @@ def devises_du_symbole(symbole: str) -> set[str]:
     return set()
 
 
+def decoder(contenu: bytes) -> str:
+    """Texte de l'expert : UTF-16 ou UTF-8 avec marque, sinon UTF-8, sinon encodage Windows (FILE_ANSI)."""
+    if contenu.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return contenu.decode("utf-16")
+    try:
+        return contenu.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return contenu.decode("cp1252", errors="replace")
+
+
 def lire(chemin: Path) -> list[Annonce]:
     """Lit le CSV ; une ligne illisible est ignorée."""
     annonces = []
-    with open(chemin, encoding="utf-8-sig", errors="replace", newline="") as fichier:
+    with io.StringIO(decoder(chemin.read_bytes()), newline="") as fichier:
         for ligne in csv.DictReader(fichier, delimiter=";"):
             try:
                 annonces.append(Annonce(datetime.fromtimestamp(int(ligne["utc"]), UTC),
