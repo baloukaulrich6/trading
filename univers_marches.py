@@ -10,7 +10,7 @@ MARCHES_HFM = (
     "EURJPY", "GBPJPY", "EURGBP", "AUDJPY",
     "XAUUSD", "XAGUSD",
     "USOIL", "UKOIL",
-    "BTCUSD", "ETHUSD",
+    "BTCUSD", "ETHUSD", "BCHUSD",
 )
 
 
