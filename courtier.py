@@ -215,7 +215,7 @@ class Courtier:
         if risque > compte.equity * C.RISQUE_PAR_TRADE:
             return False, f"perte au stop recalculée trop élevée ({risque:.2f} {compte.currency})"
         if self.risque_ouvert() + risque > compte.equity * C.RISQUE_TOTAL:
-            return False, f"risque total engagé au-delà de {C.RISQUE_TOTAL:.0%} du capital"
+            return False, f"risque total engagé au-delà de {C.RISQUE_TOTAL:.1%} du capital"
         if marge > compte.margin_free:
             return False, f"marge insuffisante ({marge:.2f} {compte.currency} requise)"
         demande = {

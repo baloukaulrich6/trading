@@ -49,3 +49,12 @@ sans terminal MetaTrader 5 local.
 - Le tableau affiche les montants en dollars et un compagnon animé qui résume gain, perte,
   objectif et blocages. Le compte Cent est conservé : avec 20 $, un compte standard rendrait
   la plupart des signaux trop risqués au lot minimal.
+
+## 1er décembre 2026 : stop et risque réglables pour un petit compte standard
+
+Sur un compte Premium de 19,60 USD, le lot minimal risquait 3,40 à 4,81 USD en H4 avec un stop
+à 2 ATR, soit 17 à 25 % du capital. Le propriétaire a choisi des stops plus serrés en H1.
+`NKAP_STOP_ATR` règle la distance du stop (0,5 à 4 ATR) et `NKAP_RISQUE_PCT` /
+`NKAP_RISQUE_TOTAL_PCT` les limites du lanceur historique, plafonnées à 10 % et 20 %. Les
+valeurs par défaut restent 2 ATR, 1,5 % et 4 %. Un stop plus court rapproche la sortie du bruit
+et du spread ; ce réglage n'a pas été validé hors échantillon.

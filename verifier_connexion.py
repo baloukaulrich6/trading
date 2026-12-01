@@ -19,7 +19,9 @@ def verifier(conf: dict) -> None:
               f"{'RÉEL' if c.est_compte_reel() else 'démo'}")
         print(f"Capital {compte.equity:.2f} {compte.currency} | levier 1:{compte.leverage}")
         print(f"Marge libre {compte.margin_free:.2f} {compte.currency} | "
-              f"Budget au stop {compte.equity * C.RISQUE_PAR_TRADE:.2f} {compte.currency}")
+              f"Budget au stop {compte.equity * C.RISQUE_PAR_TRADE:.2f} {compte.currency} "
+              f"({C.RISQUE_PAR_TRADE:.1%} par trade, {C.RISQUE_TOTAL:.0%} au total)")
+        print(f"Bougies {C.PERIODE} | stop à {C.STOP_EN_N:g} ATR")
 
         for base in marches(c.nom):
             symbole = c.trouver_symbole(base)
@@ -43,7 +45,8 @@ def verifier(conf: dict) -> None:
                     if marge > compte.margin_free:
                         limites.append("marge insuffisante")
                     resultat = ", ".join(limites) or "lot minimal compatible"
-                    print(f"  {sens} : risque {risque:.2f} {compte.currency} | "
+                    part = risque / compte.equity * 100 if compte.equity > 0 else float("inf")
+                    print(f"  {sens} : risque {risque:.2f} {compte.currency} ({part:.1f} % du capital) | "
                           f"marge {marge:.2f} {compte.currency} | {resultat}")
                 except ValueError as erreur:
                     print(f"  {sens} : {erreur}")
