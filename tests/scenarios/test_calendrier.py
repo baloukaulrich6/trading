@@ -53,3 +53,15 @@ def test_calendrier_absent_ou_ancien(tmp_path):
     _ecrire(tmp_path, [(MAINTENANT, "USD", 3, "CPI")], age=timedelta(hours=3))
     ancien = Calendrier(lambda: str(tmp_path), 30)
     assert ancien.annonce_bloquante("EURUSD", MAINTENANT) is not None and ancien.etat == "ancien"
+
+
+def test_dossier_conserve_pendant_une_deconnexion(tmp_path):
+    _ecrire(tmp_path, [(MAINTENANT + timedelta(minutes=5), "USD", 3, "CPI")])
+    connecte = [str(tmp_path)]
+    horloge = [0.0]
+    calendrier = Calendrier(lambda: connecte[0], 30, horloge=lambda: horloge[0])
+    assert calendrier.annonce_bloquante("EURUSD", MAINTENANT) is not None
+    connecte[0], horloge[0] = None, 60.0
+    assert calendrier.prochaines(MAINTENANT), "publication hors connexion : annonces conservées"
+    connecte[0], horloge[0] = str(tmp_path), 75.0
+    assert calendrier.annonce_bloquante("EURUSD", MAINTENANT) is not None and calendrier.etat == "ok"

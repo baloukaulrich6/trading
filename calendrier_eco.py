@@ -64,6 +64,7 @@ class Calendrier:
         self._horloge = horloge
         self._lu_a: float | None = None
         self._annonces: list[Annonce] = []
+        self._dossier: str | None = None
         self.etat = "absent"
 
     def _actualiser(self) -> None:
@@ -71,8 +72,9 @@ class Calendrier:
         if self._lu_a is not None and maintenant - self._lu_a < 60:
             return
         self._lu_a = maintenant
-        dossier = self._dossier_commun()
-        chemin = Path(dossier) / FICHIER if dossier else None
+        # MT5 peut être déconnecté entre deux passages : le dernier dossier connu reste valable.
+        self._dossier = self._dossier_commun() or self._dossier
+        chemin = Path(self._dossier) / FICHIER if self._dossier else None
         if chemin is None or not chemin.is_file():
             self._annonces, self.etat = [], "absent"
             return

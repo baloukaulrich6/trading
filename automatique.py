@@ -66,7 +66,7 @@ class Planificateur:
         self.revue_claude = RevueQuotidienne(BASE / "automatique.sqlite3")
         self.actus = ContexteActus(BASE / "automatique.sqlite3")
         self.calendrier = Calendrier(lambda: getattr(mt5.terminal_info(), "commondata_path", None),
-                                     C.ANNONCES_MINUTES)
+                                     C.ANNONCES_MINUTES)  # garde le dernier dossier connu hors connexion
         self.clotures_revue = []
         objectif = Objectif.configurer()
         self.suivi_objectif = SuiviObjectif(BASE / "automatique.sqlite3", objectif) if objectif else None

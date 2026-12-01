@@ -101,6 +101,10 @@ class Courtier:
         return list(positions)
 
     # ---------- informations ----------
+    def dossier_commun(self) -> str | None:
+        """Dossier commun du terminal MT5, où l'expert CalendrierNkap écrit le calendrier."""
+        return getattr(mt5.terminal_info(), "commondata_path", None)
+
     def infos_compte(self):
         return mt5.account_info()
 
