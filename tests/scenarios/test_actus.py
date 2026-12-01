@@ -65,9 +65,18 @@ def test_contexte_par_creneau(tmp_path, monkeypatch):
     def en_panne(url):
         raise OSError("réseau")
 
-    autre = A.ContexteActus(tmp_path / "a.db", heures=4, lire=en_panne, analyser_titres=analyser)
+    lecteur = [en_panne]
+    autre = A.ContexteActus(tmp_path / "a.db", heures=4, lire=lambda url: lecteur[0](url), analyser_titres=analyser)
     autre.demarrer(instant.replace(hour=17), ["EURUSD"], attendre=True)
     assert autre.dernier() == {"creneau": "2026-12-02T16:00:00+00:00", "statut": "indisponible", "erreur": "OSError"}
+    lecteur[0] = lambda url: [{"titre": "x", "date": ""}]
+    autre.demarrer(instant.replace(hour=17, minute=20), ["EURUSD"], attendre=True)
+    assert autre.dernier()["statut"] == "indisponible", "pas de nouvel essai avant 30 minutes"
+    autre.demarrer(instant.replace(hour=17, minute=40), ["EURUSD"], attendre=True)
+    assert autre.dernier()["statut"] == "disponible", "nouvel essai après 30 minutes"
+    assert len(appels) == 2
+    autre.demarrer(instant.replace(hour=18, minute=40), ["EURUSD"], attendre=True)
+    assert len(appels) == 2, "créneau réussi : plus d'appel"
 
     monkeypatch.setattr(C, "ANTHROPIC_API_KEY", "")
     assert not A.ContexteActus(tmp_path / "b.db").actif(), "sans clé : rien n'est appelé"

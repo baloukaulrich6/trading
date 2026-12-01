@@ -11,12 +11,24 @@ from datetime import datetime, timezone
 
 import config as C
 import risque as R
+from calendrier_eco import Calendrier
 import strategie as S
 from courtier import Courtier
 from univers_marches import marches
 from suivi_mt5 import publier
 
 log = logging.getLogger("robot")
+
+_CALENDRIERS: dict[str, Calendrier] = {}
+
+
+def annonce_bloquante(c: Courtier, symbole: str, planificateur=None):
+    """Annonce forte proche, que le robot tourne seul (robot.py) ou via la tâche automatique."""
+    if planificateur is not None:
+        return planificateur.annonce_bloquante(symbole)
+    calendrier = _CALENDRIERS.setdefault(c.nom, Calendrier(c.dossier_commun, C.ANNONCES_MINUTES))
+    return calendrier.annonce_bloquante(symbole, datetime.now(timezone.utc))
+
 
 CHAMPS_JOURNAL = ["date_utc", "mode", "courtier", "symbole", "action", "sens", "module",
                   "volume", "prix", "stop", "resultat", "raison"]
@@ -100,7 +112,7 @@ def chercher_entree(c: Courtier, symbole: str, ligne, capital: float, envoyer: b
         log.info("%s %s : signal %s ignoré (%s)", c.nom, symbole, module, motif_taille)
         journaliser(**base_journal, action="refus taille", resultat="ignoré", raison=motif_taille)
         return False
-    annonce = planificateur.annonce_bloquante(symbole) if planificateur is not None else None
+    annonce = annonce_bloquante(c, symbole, planificateur)
     if annonce is not None:
         motif_annonce = (f"annonce {annonce.devise} à {annonce.instant:%H:%M} UTC ({annonce.titre}) : "
                          "pas de nouvelle entrée autour de l'annonce")

@@ -6,6 +6,7 @@ pas de nouvelle position quand une annonce à fort impact sur une devise du symb
 la fenêtre NKAP_ANNONCES_MINUTES, avant ou après l'heure prévue.
 """
 import csv
+import io
 import re
 import time
 from collections.abc import Callable
@@ -40,10 +41,20 @@ def devises_du_symbole(symbole: str) -> set[str]:
     return set()
 
 
+def decoder(contenu: bytes) -> str:
+    """Texte de l'expert : UTF-16 ou UTF-8 avec marque, sinon UTF-8, sinon encodage Windows (FILE_ANSI)."""
+    if contenu.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return contenu.decode("utf-16")
+    try:
+        return contenu.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return contenu.decode("cp1252", errors="replace")
+
+
 def lire(chemin: Path) -> list[Annonce]:
     """Lit le CSV ; une ligne illisible est ignorée."""
     annonces = []
-    with open(chemin, encoding="utf-8-sig", errors="replace", newline="") as fichier:
+    with io.StringIO(decoder(chemin.read_bytes()), newline="") as fichier:
         for ligne in csv.DictReader(fichier, delimiter=";"):
             try:
                 annonces.append(Annonce(datetime.fromtimestamp(int(ligne["utc"]), UTC),
@@ -64,6 +75,7 @@ class Calendrier:
         self._horloge = horloge
         self._lu_a: float | None = None
         self._annonces: list[Annonce] = []
+        self._dossier: str | None = None
         self.etat = "absent"
 
     def _actualiser(self) -> None:
@@ -71,8 +83,9 @@ class Calendrier:
         if self._lu_a is not None and maintenant - self._lu_a < 60:
             return
         self._lu_a = maintenant
-        dossier = self._dossier_commun()
-        chemin = Path(dossier) / FICHIER if dossier else None
+        # MT5 peut être déconnecté entre deux passages : le dernier dossier connu reste valable.
+        self._dossier = self._dossier_commun() or self._dossier
+        chemin = Path(self._dossier) / FICHIER if self._dossier else None
         if chemin is None or not chemin.is_file():
             self._annonces, self.etat = [], "absent"
             return

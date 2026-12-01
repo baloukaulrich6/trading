@@ -303,7 +303,31 @@ def test_annonce_reporte_l_entree():
     assert not faux.ENVOIS, "aucun ordre autour d'une annonce forte"
     with open(C.FICHIER_JOURNAL, encoding="utf-8") as journal:
         assert ";annonce;" in journal.read().splitlines()[-1]
-    print("OK signal reporté autour d'une annonce forte")
+    # Lancement direct (python robot.py) : pas de planificateur, le calendrier MT5 s'applique aussi.
+    from datetime import timedelta
+    from unittest.mock import patch
+
+    from calendrier_eco import FICHIER
+
+    dossier = tempfile.mkdtemp()
+    chemin = os.path.join(dossier, FICHIER)
+    os.makedirs(os.path.dirname(chemin))
+    instant = int((datetime.now(UTC) + timedelta(minutes=10)).timestamp())
+    with open(chemin, "w", encoding="utf-8") as fichier:
+        fichier.write(f"utc;devise;importance;evenement\n{instant};USD;3;CPI\n")
+    robot._CALENDRIERS.clear()
+    S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
+    faux.ENVOIS.clear()
+    try:
+        with patch.object(robot.Courtier, "dossier_commun", return_value=dossier):
+            courtier = robot.Courtier(C.COURTIERS[0])
+            courtier.connecter()
+            assert not robot.chercher_entree(courtier, "EURUSDm", ligne, 10000, True, "", None)
+    finally:
+        S.signal_entree = S_original
+        robot._CALENDRIERS.clear()
+    assert not faux.ENVOIS, "robot.py seul : aucun ordre autour d'une annonce forte"
+    print("OK signal reporté autour d'une annonce forte (tâche automatique et robot.py seul)")
 
 
 if __name__ == "__main__":
