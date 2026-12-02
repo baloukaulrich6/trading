@@ -13,7 +13,7 @@ import config as C
 import risque as R
 from calendrier_eco import Calendrier
 import strategie as S
-from courtier import Courtier
+from courtier import Courtier, placer_stop
 from univers_marches import marches
 from suivi_mt5 import publier
 
@@ -88,12 +88,13 @@ def chercher_entree(c: Courtier, symbole: str, ligne, capital: float, envoyer: b
 
     sens, module = signal["sens"], signal["module"]
     prix = c.prix_actuel(symbole, sens)
-    distance = C.STOP_EN_N * ligne["atr"]
-    stop = prix - distance if sens == "achat" else prix + distance
-
     info = c.info_symbole(symbole)
+    # Stop à N ATR, élargi à l'écart minimal du courtier et aligné sur le pas de cotation :
+    # la taille de position est calculée sur cette distance réelle.
+    stop = placer_stop(prix, C.STOP_EN_N * ligne["atr"], sens == "achat", info)
+    distance = abs(prix - stop)
     base_journal = dict(courtier=c.nom, symbole=symbole, sens=sens, module=module,
-                        prix=round(prix, info.digits), stop=round(stop, info.digits))
+                        prix=round(prix, info.digits), stop=stop)
     try:
         perte_min, marge_min = c.cout_ordre(symbole, sens, info.volume_min, prix, base_journal["stop"])
         compte = c.infos_compte()

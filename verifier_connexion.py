@@ -5,7 +5,7 @@ Aucun ordre n'est envoyé.
 """
 import config as C
 import strategie as S
-from courtier import Courtier
+from courtier import Courtier, distance_stop_minimale, placer_stop
 from univers_marches import marches
 
 
@@ -33,11 +33,12 @@ def verifier(conf: dict) -> None:
             distance = C.STOP_EN_N * ligne["atr"]
             signal = S.signal_entree(ligne)
             print(f"- {symbole} | lot minimal {info.volume_min} | "
-                  f"signal : {signal['sens'] if signal else 'aucun'}")
+                  f"signal : {signal['sens'] if signal else 'aucun'} | stop {distance:.{info.digits}f} "
+                  f"(écart minimal courtier {distance_stop_minimale(info):.{info.digits}f})")
             for sens in ("achat", "vente"):
                 try:
                     prix = c.prix_actuel(symbole, sens)
-                    stop = round(prix - distance if sens == "achat" else prix + distance, info.digits)
+                    stop = placer_stop(prix, distance, sens == "achat", info)
                     risque, marge = c.cout_ordre(symbole, sens, info.volume_min, prix, stop)
                     limites = []
                     if risque > compte.equity * C.RISQUE_PAR_TRADE:

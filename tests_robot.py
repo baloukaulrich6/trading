@@ -330,6 +330,45 @@ def test_annonce_reporte_l_entree():
     print("OK signal reporté autour d'une annonce forte (tâche automatique et robot.py seul)")
 
 
+def test_stop_respecte_l_ecart_minimal():
+    from unittest.mock import patch
+
+    from courtier import distance_stop_minimale, placer_stop
+
+    crypto = types.SimpleNamespace(point=0.001, trade_tick_size=0.01, digits=3, spread=50,
+                                   trade_stops_level=500, trade_freeze_level=0)
+    assert abs(distance_stop_minimale(crypto) - 0.552) < 1e-9
+    assert placer_stop(214.624, 0.30, True, crypto) == 214.07, "élargi à 0,552 puis aligné vers le bas"
+    assert placer_stop(214.624, 0.30, False, crypto) == 215.18, "élargi puis aligné vers le haut"
+    assert placer_stop(214.624, 1.234, True, crypto) == 213.39, "distance ATR conservée si suffisante"
+
+    # Passage complet : le stop envoyé respecte l'écart minimal du symbole.
+    info_origine = faux.symbol_info
+
+    def info_large(nom):
+        info = info_origine(nom)
+        if info is not None:
+            info.trade_stops_level = 5000
+        return info
+
+    S_original = S.signal_entree
+    S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
+    faux.ENVOIS.clear()
+    try:
+        with patch.object(faux, "symbol_info", side_effect=info_large), patch.object(C, "MODE", "ORDRES"):
+            courtier = robot.Courtier(C.COURTIERS[0])
+            courtier.connecter()
+            ligne = S.preparer(bougies("EURUSDm")).iloc[-1]
+            robot.chercher_entree(courtier, "EURUSDm", ligne, 10000, True, "", None)
+    finally:
+        S.signal_entree = S_original
+    assert faux.ENVOIS, "l'ordre doit partir avec un stop élargi"
+    demande = faux.ENVOIS[-1]
+    ecart = demande["price"] - demande["sl"]
+    assert ecart >= (5000 + 12) * 0.00001, f"stop trop proche : {ecart}"
+    print("OK stop au moins à l'écart minimal du courtier et aligné sur le pas de cotation")
+
+
 if __name__ == "__main__":
     test_indicateurs()
     test_taille_position()
@@ -342,4 +381,5 @@ if __name__ == "__main__":
     test_bougies_periode_et_nouvel_essai()
     test_symboles_crypto_prefixes()
     test_annonce_reporte_l_entree()
+    test_stop_respecte_l_ecart_minimal()
     print("\nTous les tests sont passés.")

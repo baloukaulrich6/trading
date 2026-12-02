@@ -1,7 +1,7 @@
 """Connexion à un terminal MetaTrader 5 (Exness ou HFM) : données, positions et ordres."""
 import logging
 import os
-from math import isfinite
+from math import ceil, floor, isfinite
 from time import sleep
 
 import MetaTrader5 as mt5
@@ -13,6 +13,31 @@ log = logging.getLogger("robot")
 
 # Ratio risque/gain par défaut : la cible est à trois fois la distance du stop (1:3).
 TP_MULTIPLE_R_DEFAUT = 3.0
+
+
+def distance_stop_minimale(info) -> float:
+    """Écart minimal accepté par le courtier entre le prix d'entrée et le stop.
+
+    MT5 compare le stop au prix de sortie (bid pour un achat) : le spread s'ajoute au niveau
+    minimal du symbole (trade_stops_level, ou trade_freeze_level s'il est plus grand),
+    avec une marge de deux points.
+    """
+    point = getattr(info, "point", 0) or 0
+    niveau = max(getattr(info, "trade_stops_level", 0) or 0, getattr(info, "trade_freeze_level", 0) or 0)
+    return (niveau + (getattr(info, "spread", 0) or 0) + 2) * point
+
+
+def placer_stop(prix: float, distance: float, achat: bool, info) -> float:
+    """Stop à au moins `distance` du prix, aligné sur le pas de cotation en s'éloignant du prix."""
+    pas = getattr(info, "trade_tick_size", 0) or info.point
+    distance = max(distance, distance_stop_minimale(info))
+    if not all(isfinite(v) and v > 0 for v in (prix, distance, pas)):
+        raise ValueError("Prix, distance du stop ou pas de cotation invalide.")
+    brut = prix - distance if achat else prix + distance
+    stop = round((floor(brut / pas + 1e-9) if achat else ceil(brut / pas - 1e-9)) * pas, info.digits)
+    if stop <= 0:
+        raise ValueError("Stop invalide après alignement.")
+    return stop
 
 
 def multiple_objectif() -> float:
@@ -214,9 +239,11 @@ class Courtier:
             return False, "une position existe déjà sur ce symbole"
         info = mt5.symbol_info(symbole)
         prix = self.prix_actuel(symbole, sens)
-        stop = round(float(stop), info.digits)
+        achat = sens == "achat"
         compte = self.infos_compte()
         try:
+            # Le prix a pu bouger depuis le calcul : le stop garde au moins l'écart minimal.
+            stop = placer_stop(prix, prix - float(stop) if achat else float(stop) - prix, achat, info)
             risque, marge = self.cout_ordre(symbole, sens, volume, prix, stop)
             cible = objectif_position(prix, stop, sens == "achat", info)
         except ValueError as erreur:
@@ -245,7 +272,8 @@ class Courtier:
         if controle is None:
             return False, f"contrôle MT5 indisponible ({mt5.last_error()})"
         if controle.retcode != 0:
-            return False, f"contrôle MT5 refusé ({controle.retcode} : {controle.comment})"
+            return False, (f"contrôle MT5 refusé ({controle.retcode} : {controle.comment}) · prix {prix} · "
+                           f"stop {stop} · TP {cible} · écart minimal {distance_stop_minimale(info):.{info.digits}f}")
         self.verifier_envoi()
         resultat = mt5.order_send(demande)
         if resultat is None:
@@ -253,7 +281,8 @@ class Courtier:
         if resultat.retcode == mt5.TRADE_RETCODE_DONE_PARTIAL:
             return True, f"ordre {resultat.order} partiellement exécuté · TP demandé {cible}"
         if resultat.retcode != mt5.TRADE_RETCODE_DONE:
-            return False, f"refusé (code {resultat.retcode} : {resultat.comment})"
+            return False, (f"refusé (code {resultat.retcode} : {resultat.comment}) · prix {prix} · stop {stop} · "
+                           f"TP {cible}")
         return True, f"ordre {resultat.order} exécuté à {resultat.price} · TP demandé {cible}"
 
     def proteger_objectif(self, position):
