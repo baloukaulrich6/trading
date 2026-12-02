@@ -366,6 +366,21 @@ def test_stop_respecte_l_ecart_minimal():
     demande = faux.ENVOIS[-1]
     ecart = demande["price"] - demande["sl"]
     assert ecart >= (5000 + 12) * 0.00001, f"stop trop proche : {ecart}"
+    # Un stop impossible (ATR supérieur au prix) refuse ce signal sans interrompre le passage.
+    S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
+    faux.ENVOIS.clear()
+    try:
+        with patch.object(C, "MODE", "ORDRES"):
+            courtier = robot.Courtier(C.COURTIERS[0])
+            courtier.connecter()
+            aberrante = ligne.copy()
+            aberrante["atr"] = 10.0
+            assert robot.chercher_entree(courtier, "EURUSDm", aberrante, 10000, True, "", None) is False
+    finally:
+        S.signal_entree = S_original
+    assert not faux.ENVOIS
+    with open(C.FICHIER_JOURNAL, encoding="utf-8") as journal:
+        assert ";refus taille;" in journal.read().splitlines()[-1]
     print("OK stop au moins à l'écart minimal du courtier et aligné sur le pas de cotation")
 
 

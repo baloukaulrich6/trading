@@ -91,12 +91,15 @@ def chercher_entree(c: Courtier, symbole: str, ligne, capital: float, envoyer: b
     info = c.info_symbole(symbole)
     # Stop à N ATR, élargi à l'écart minimal du courtier et aligné sur le pas de cotation :
     # la taille de position est calculée sur cette distance réelle.
-    stop = placer_stop(prix, C.STOP_EN_N * ligne["atr"], sens == "achat", info)
-    distance = abs(prix - stop)
+    # Une erreur de placement (cotation nulle, ATR aberrant) refuse ce seul signal, pas le passage.
     base_journal = dict(courtier=c.nom, symbole=symbole, sens=sens, module=module,
-                        prix=round(prix, info.digits), stop=stop)
+                        prix=round(prix, info.digits), stop="")
+    stop = 0.0
     try:
-        perte_min, marge_min = c.cout_ordre(symbole, sens, info.volume_min, prix, base_journal["stop"])
+        stop = placer_stop(prix, C.STOP_EN_N * ligne["atr"], sens == "achat", info)
+        distance = abs(prix - stop)
+        base_journal["stop"] = stop
+        perte_min, marge_min = c.cout_ordre(symbole, sens, info.volume_min, prix, stop)
         compte = c.infos_compte()
         if marge_min > compte.margin_free:
             volume, motif_taille = 0.0, f"marge minimale trop élevée ({marge_min:.2f} {compte.currency})"
