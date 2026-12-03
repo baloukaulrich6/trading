@@ -83,3 +83,12 @@ et la journée a rendu environ 13 USD de gains. Le robot historique applique dé
 
 Huit trades ne suffisent pas à juger la stratégie ; ces règles limitent la concentration du
 risque sans modifier les signaux.
+
+## 3 décembre 2026 : interface BlazyBot
+
+Le tableau local est réécrit sous le nom BlazyBot (nom affiché seulement ; le paquet, les
+variables `NKAP_*` et les fichiers gardent leur nom). Il reste un fichier HTML autonome, sans
+dépendance externe. L'état publié ajoute l'historique des trades fermés sur 30 jours
+(`rapport.trades_clotures`), le prix courant et le module de chaque position. Le copy trading
+se limite au partage de signaux et de statistiques, et renvoie vers le programme Copy Trading
+de HFM pour la copie effective : le robot ne touche à aucun autre compte que celui configuré.

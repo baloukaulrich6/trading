@@ -63,3 +63,23 @@ def test_perte_du_jour_et_donnee_absente(etat):
 def test_petit_gain_non_verrouille(etat):
     assert R.protection_jour("HFM", "2026-12-02", 0.2, 25.2) == (False, "ok")
     assert R.protection_jour("HFM", "2026-12-02", 0.0, 25.0) == (False, "ok"), "sous 2 % : pas de verrou"
+
+
+def test_trades_clotures_regroupes_par_position():
+    import rapport
+
+    def deal(ticket, position, entry, type_, price, profit, magic=20261121, symbole="EURUSD", time=0):
+        return SimpleNamespace(ticket=ticket, position_id=position, entry=entry, type=type_, price=price,
+                               profit=profit, commission=-0.1 if entry == 0 else 0.0, swap=0.0, fee=0.0,
+                               magic=magic, symbol=symbole, volume=0.02, time=time)
+
+    deals = [deal(1, 10, 0, 1, 1.0834, 0.0, time=100), deal(2, 10, 1, 0, 1.08459, -2.38, time=200),
+             deal(3, 11, 0, 0, 161.058, 0.0, symbole="USDJPY", time=150),
+             deal(4, 11, 1, 1, 161.416, 4.44, symbole="USDJPY", time=300),
+             deal(5, 12, 0, 0, 1.3, 0.0, time=400),
+             deal(6, 13, 0, 0, 1.1, 0.0, magic=1, time=50), deal(7, 13, 1, 1, 1.2, 9.0, magic=1, time=60)]
+    trades = rapport.trades_clotures(deals, 20261121)
+    assert [(t["symbole"], t["sens"], t["prix_entree"], t["prix_sortie"]) for t in trades] == [
+        ("EURUSD", "vente", 1.0834, 1.08459), ("USDJPY", "achat", 161.058, 161.416)]
+    assert trades[0]["net"] == pytest.approx(-2.48), "commission incluse"
+    assert rapport.trades_clotures(None, 20261121) == []

@@ -1,921 +1,1539 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>Nkap — Terminal de suivi</title>
-  <style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>BlazyBot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%23ff3d6e'/%3E%3Cstop offset='1' stop-color='%23ffb02e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M32 4c4 10 14 15 14 30a14 14 0 0 1-28 0c0-7 4-12 7-15 0 6 3 9 6 9-2-9 1-17 1-24z'/%3E%3C/svg%3E">
+<style>
 :root {
+  --fond: #090c12;
+  --fond-2: #0e131c;
+  --surface: #131a26;
+  --surface-2: #19212f;
+  --surface-3: #212b3c;
+  --ligne: #263044;
+  --ligne-forte: #34405a;
+  --texte: #eef2f8;
+  --texte-2: #a3aec3;
+  --texte-3: #6f7b93;
+  --feu-1: #ffb02e;
+  --feu-2: #ff6a2b;
+  --feu-3: #ff3d6e;
+  --vert: #2ee6a6;
+  --vert-fond: rgba(46, 230, 166, .12);
+  --rouge: #ff5c7a;
+  --rouge-fond: rgba(255, 92, 122, .12);
+  --ambre: #ffc24d;
+  --ambre-fond: rgba(255, 194, 77, .12);
+  --bleu: #6fa8ff;
+  --bleu-fond: rgba(111, 168, 255, .12);
+  --ombre: 0 18px 50px rgba(0, 0, 0, .45);
+  --rayon: 16px;
+  --rayon-petit: 10px;
+  --degrade: linear-gradient(135deg, var(--feu-1), var(--feu-2) 45%, var(--feu-3));
+  --police: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   color-scheme: dark;
-  --fond: #101418;
-  --surface: #181e24;
-  --ligne: #2b343d;
-  --texte: #edf2f4;
-  --secondaire: #a8b4bf;
-  --vert: #79e2b2;
-  --rouge: #fa9b92;
-  --ambre: #f3ca7e;
-  --bleu: #a3caff;
-  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
-  scroll-padding-top: 74px;
+}
+:root[data-theme="light"] {
+  --fond: #f3f5fa;
+  --fond-2: #eaeef6;
+  --surface: #ffffff;
+  --surface-2: #f6f8fc;
+  --surface-3: #eceff6;
+  --ligne: #dde3ee;
+  --ligne-forte: #c9d1e0;
+  --texte: #121826;
+  --texte-2: #4e5b73;
+  --texte-3: #7d889d;
+  --vert: #0aa572;
+  --vert-fond: rgba(10, 165, 114, .1);
+  --rouge: #e0304f;
+  --rouge-fond: rgba(224, 48, 79, .09);
+  --ambre: #b97800;
+  --ambre-fond: rgba(185, 120, 0, .1);
+  --bleu: #2f6fe0;
+  --bleu-fond: rgba(47, 111, 224, .09);
+  --ombre: 0 14px 40px rgba(20, 30, 60, .12);
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--fond); color: var(--texte); }
+html, body { margin: 0; }
+body {
+  font: 14px/1.5 var(--police);
+  color: var(--texte);
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(255, 106, 43, .10), transparent 60%),
+    radial-gradient(700px 420px at -10% 10%, rgba(111, 168, 255, .07), transparent 60%),
+    var(--fond);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
 [hidden] { display: none !important; }
-button, select { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible {
-  outline: 2px solid var(--vert); outline-offset: 3px;
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--feu-2); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3, p { margin: 0; }
+.chiffre { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.positif { color: var(--vert); }
+.negatif { color: var(--rouge); }
+.attenue { color: var(--texte-2); }
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Structure ---------- */
+.appli { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+.menu {
+  position: sticky; top: 0; height: 100vh; padding: 22px 14px; display: flex; flex-direction: column; gap: 22px;
+  background: color-mix(in srgb, var(--fond-2) 88%, transparent); border-right: 1px solid var(--ligne);
+  backdrop-filter: blur(14px);
 }
-button:disabled { opacity: .55; cursor: wait; }
-a { color: inherit; text-decoration: none; }
-p, h1, h2, h3 { margin: 0; }
-.barre { background: #151a20; border-bottom: 1px solid var(--ligne); position: sticky; top: 0; z-index: 3; }
-.barre-interieure, main { width: min(1440px, calc(100% - 64px)); margin: 0 auto; }
-.barre-interieure { min-height: 59px; display: flex; align-items: center; gap: 46px; }
-.marque { display: inline-flex; gap: 10px; align-items: center; font-size: 19px; font-weight: 760; letter-spacing: -.04em; }
-.logo { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; background: var(--vert); color: #142825; font-size: 17px; }
-nav { display: flex; gap: 25px; min-height: 58px; color: var(--secondaire); }
-nav a { display: grid; place-items: center; white-space: nowrap; border-bottom: 2px solid transparent; }
-nav a:hover, nav a:focus-visible { color: var(--texte); border-bottom-color: var(--vert); }
-.connexion { display: flex; gap: 8px; align-items: center; margin-left: auto; color: var(--secondaire); white-space: nowrap; }
-.point { width: 8px; height: 8px; border-radius: 50%; background: var(--ambre); }
-.point[data-etat="ok"] { background: var(--vert); }
-.point[data-etat="off"] { background: var(--rouge); }
-main { padding: 23px 0 48px; }
-.entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
-h1 { font-size: clamp(27px, 3vw, 40px); line-height: 1.18; letter-spacing: -.045em; font-weight: 720; }
-.entete p, .panneau-entete p { color: var(--secondaire); margin-top: 5px; }
-#message-pilotage { min-height: 20px; font-size: 12px; max-width: 310px; }
-#message-pilotage:empty { min-height: 0; margin: 0; }
-.choix { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border: 1px solid var(--ligne); background: #11161b; border-radius: 8px; }
-.choix button { border: 0; background: transparent; padding: 7px 11px; border-radius: 5px; color: var(--secondaire); white-space: nowrap; }
-.choix button:hover { color: var(--texte); background: #23303a; }
-.choix button[aria-pressed="true"] { color: var(--texte); background: #2b3843; }
-.choix button[data-mode="REEL"][aria-pressed="true"] { color: var(--rouge); background: #42272a; }
-.barre-etat { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; color: var(--secondaire); margin: 13px 0 15px; font-size: 12px; }
-.maj { margin-left: auto; }
-.pastille { display: inline-flex; width: fit-content; padding: 3px 8px; border-radius: 5px; font-size: 12px; font-weight: 650; background: #26313c; color: var(--bleu); white-space: nowrap; }
-.pastille[data-ton="positif"] { background: #1d3830; color: var(--vert); }
-.pastille[data-ton="negatif"] { background: #412a2d; color: var(--rouge); }
-.pastille[data-ton="attention"] { background: #3a3123; color: var(--ambre); }
-.indicateurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--ligne); border-radius: 11px; background: var(--surface); overflow: hidden; margin-bottom: 17px; }
-.indicateurs > div { min-width: 0; display: grid; gap: 5px; padding: 16px 18px 15px; border-right: 1px solid var(--ligne); }
-.indicateurs > div:last-child { border-right: 0; }
-.indicateurs span, .indicateurs small { color: var(--secondaire); }
-.indicateurs strong { font-size: clamp(18px, 2.25vw, 29px); letter-spacing: -.025em; line-height: 1.15; }
-.indicateurs strong, .chiffres, .lecture-cours { font-variant-numeric: tabular-nums; }
-.indicateurs small { min-height: 18px; }
-.objectif { background: #172923; border: 1px solid #2d433b; border-radius: 8px; color: #bdebd6; padding: 9px 12px; margin-bottom: 17px; }
-.grille-marches, .grille-operations { display: grid; grid-template-columns: minmax(0, 2.25fr) minmax(300px, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
-.grille-marches { align-items: stretch; }
-.panneau { min-width: 0; background: var(--surface); border: 1px solid var(--ligne); border-radius: 11px; overflow: hidden; }
-.panneau-entete { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 15px; border-bottom: 1px solid var(--ligne); }
-h2 { font-size: 16px; letter-spacing: -.015em; }
-.panneau-entete p { font-size: 12px; }
-.periode button { font-size: 12px; padding: 5px 8px; }
-.zone-cours { position: relative; height: clamp(226px, 24vw, 286px); background: #151b21; }
-canvas { display: block; width: 100%; height: 100%; }
-#vide-cours { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; color: var(--secondaire); text-align: center; pointer-events: none; }
-.lecture-cours { padding: 8px 15px; min-height: 35px; color: var(--secondaire); border-top: 1px solid var(--ligne); font-size: 12px; }
-.liste-marches { max-height: 380px; overflow: auto; }
-.marche { width: 100%; display: grid; grid-template-columns: minmax(66px, .9fr) minmax(62px, .85fr) minmax(78px, 1fr); gap: 7px; align-items: center; text-align: left; box-shadow: inset 2px 0 transparent; border: 0; border-bottom: 1px solid var(--ligne); background: transparent; padding: 9px 14px; }
-.marche:last-child { border-bottom: 0; }
-.marche:hover, .marche[aria-pressed="true"] { background: #202b33; }
-.marche[aria-pressed="true"] { box-shadow: inset 2px 0 var(--vert); }
-.marche small { display: block; color: var(--secondaire); font-size: 11px; }
-.marche .chiffres { text-align: right; }
-.signal { text-align: right; color: var(--secondaire); font-size: 11px; }
-.signal[data-ton="positif"], .positif { color: var(--vert); }
-.signal[data-ton="negatif"], .negatif { color: var(--rouge); }
-.filtre select { background: #12171d; border: 1px solid var(--ligne); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
-.journal { max-height: 440px; overflow: auto; }
-.journal details { border-bottom: 1px solid var(--ligne); }
-.journal details:last-child { border-bottom: 0; }
-.journal summary { list-style: none; cursor: pointer; padding: 11px 15px; display: grid; grid-template-columns: 16px 87px minmax(70px, .75fr) minmax(110px, 1.2fr) 49px; gap: 8px; align-items: center; }
-.journal summary::-webkit-details-marker { display: none; }
-.journal summary:hover { background: #202a32; }
-.journal summary::before { content: '›'; color: var(--secondaire); font-size: 19px; line-height: 1; }
-.journal details[open] summary::before { transform: rotate(90deg); }
-.journal time, .journal .type-mode { color: var(--secondaire); font-size: 11px; }
-.journal .detail { padding: 1px 15px 14px 39px; color: var(--secondaire); overflow-wrap: anywhere; }
-.positions { overflow: auto; }
-.positions table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-.positions th, .positions td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--ligne); }
-.positions th { color: var(--secondaire); font-size: 12px; }
-.positions tr:last-child td { border-bottom: 0; }
-.vide { padding: 17px; color: var(--secondaire); }
-.aide-mode { font-size: 12px; color: var(--secondaire); max-width: 330px; text-align: right; }
-.aide-mode code { color: var(--texte); background: #23303a; border-radius: 4px; padding: 0 4px; }
-/* ---------- Compagnon robot ---------- */
-.compagnon { display: grid; grid-template-columns: 112px minmax(0, 1.6fr) minmax(260px, 1fr); gap: 18px; align-items: center;
-  background: var(--surface); border: 1px solid var(--ligne); border-radius: 11px; padding: 14px 18px; margin-bottom: 17px; }
-.robot { --teinte: var(--bleu); width: 104px; height: 112px; display: grid; place-items: center; }
-.robot svg { width: 100%; height: 100%; overflow: visible; animation: flotter 3.2s ease-in-out infinite; }
-.robot .coque { fill: #1f2a33; stroke: var(--teinte); stroke-width: 3; transition: stroke .6s; }
-.robot .ecran { fill: #11181e; }
-.robot .oeil { fill: var(--teinte); transition: fill .6s; transform-box: fill-box; transform-origin: center; animation: cligner 4.5s infinite; }
-.robot .bouche { fill: none; stroke: var(--teinte); stroke-width: 3.5; stroke-linecap: round; transition: stroke .6s, d .6s; }
-.robot .antenne { stroke: var(--teinte); stroke-width: 3; transition: stroke .6s; }
-.robot .lampe { fill: var(--teinte); transition: fill .6s; animation: pulser 1.6s ease-in-out infinite; }
-.robot .bras { stroke: var(--teinte); stroke-width: 5; stroke-linecap: round; transform-box: fill-box; transition: stroke .6s; }
-.robot .bras-droit { transform-origin: 0 0; }
-.robot .eclat { fill: var(--ambre); opacity: 0; }
-.robot[data-humeur="gain"] { --teinte: var(--vert); }
-.robot[data-humeur="gain"] svg { animation: sautiller 1.1s ease-in-out infinite; }
-.robot[data-humeur="gain"] .bras-droit { animation: saluer 1.1s ease-in-out infinite; }
-.robot[data-humeur="perte"] { --teinte: var(--rouge); }
-.robot[data-humeur="perte"] svg { animation: inquiet 2.4s ease-in-out infinite; }
-.robot[data-humeur="objectif"] { --teinte: var(--ambre); }
-.robot[data-humeur="objectif"] svg { animation: sautiller .7s ease-in-out infinite; }
-.robot[data-humeur="objectif"] .eclat { animation: scintiller 1.2s ease-in-out infinite; }
-.robot[data-humeur="erreur"] { --teinte: #6d7b87; }
-.robot[data-humeur="erreur"] svg { animation: none; }
-.robot[data-humeur="erreur"] .lampe, .robot[data-humeur="erreur"] .oeil { animation: none; }
-.robot.transition svg { animation: transition-humeur .9s ease-out 1; }
-@keyframes flotter { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-@keyframes sautiller { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-11px); } 60% { transform: translateY(-9px); } }
-@keyframes inquiet { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
-@keyframes cligner { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
-@keyframes pulser { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@keyframes saluer { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-35deg); } }
-@keyframes scintiller { 0%, 100% { opacity: 0; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.1); } }
-@keyframes transition-humeur { 0% { transform: scale(1); } 30% { transform: scale(1.18) rotate(-6deg); } 60% { transform: scale(.94) rotate(4deg); } 100% { transform: scale(1); } }
-.bulle { position: relative; background: #11171d; border: 1px solid var(--ligne); border-radius: 10px; padding: 11px 14px; min-height: 92px; }
-.bulle::before { content: ""; position: absolute; left: -8px; top: 34px; width: 14px; height: 14px; background: #11171d;
-  border-left: 1px solid var(--ligne); border-bottom: 1px solid var(--ligne); transform: rotate(45deg); }
-.bulle strong { font-size: 15px; }
-.bulle strong[data-ton="positif"] { color: var(--vert); }
-.bulle strong[data-ton="negatif"] { color: var(--rouge); }
-.bulle strong[data-ton="attention"] { color: var(--ambre); }
-.bulle p { color: var(--texte); margin-top: 3px; }
-.bulle ul { margin: 7px 0 0; padding-left: 17px; color: var(--secondaire); font-size: 12px; }
-.bulle li + li { margin-top: 2px; }
-.cible { display: grid; gap: 7px; }
-.cible-entete { display: flex; justify-content: space-between; gap: 8px; color: var(--secondaire); font-size: 12px; }
-.cible-entete strong { color: var(--texte); font-size: 18px; font-variant-numeric: tabular-nums; }
-.jauge { height: 12px; border-radius: 6px; background: #11171d; border: 1px solid var(--ligne); overflow: hidden; }
-.jauge span { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #4fb98c, var(--vert)); transition: width .8s ease; }
-.jauge[data-atteint="true"] span { background: linear-gradient(90deg, #d9a648, var(--ambre)); }
-.cible form { display: flex; gap: 6px; align-items: center; }
-.cible input { width: 92px; background: #12171d; border: 1px solid var(--ligne); border-radius: 6px; padding: 6px 8px; color: var(--texte); font: inherit; }
-.cible button { border: 1px solid #2d433b; background: #1d3830; color: var(--vert); border-radius: 6px; padding: 6px 11px; }
-.cible small { color: var(--secondaire); font-size: 12px; min-height: 17px; }
-@media (max-width: 1000px) { .compagnon { grid-template-columns: 96px minmax(0, 1fr); } .cible { grid-column: 1 / -1; } }
-@media (max-width: 560px) { .compagnon { grid-template-columns: minmax(0, 1fr); justify-items: stretch; } .robot { justify-self: center; } .bulle::before { display: none; } }
-@media (prefers-reduced-motion: reduce) { .robot *, .robot svg { animation: none !important; } .jauge span { transition: none; } }
-.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 1000px) {
-  .barre-interieure, main { width: calc(100% - 32px); }
-  .grille-marches, .grille-operations { grid-template-columns: minmax(0, 1.7fr) minmax(258px, 1fr); }
+.marque { display: flex; align-items: center; gap: 11px; padding: 0 8px; text-decoration: none; color: inherit; }
+.marque-logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--degrade); box-shadow: 0 8px 24px rgba(255, 90, 60, .35); }
+.marque-logo svg { width: 22px; height: 22px; }
+.marque b { font-size: 19px; letter-spacing: -.03em; }
+.marque small { display: block; color: var(--texte-3); font-size: 11px; margin-top: -2px; }
+.nav { display: grid; gap: 4px; }
+.nav a {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; color: var(--texte-2);
+  text-decoration: none; font-weight: 550; transition: background .2s, color .2s;
 }
-@media (max-width: 750px) {
-  .barre-interieure { gap: 16px; }
-  nav { display: none; }
-  main { padding-top: 20px; }
-  .entete { flex-wrap: wrap; gap: 12px; }
-  .barre-etat { gap: 8px 12px; }
-  .maj { margin-left: 0; }
-  .indicateurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .indicateurs > div { padding: 13px 12px; }
-  .indicateurs > div:nth-child(2) { border-right: 0; }
-  .indicateurs > div:nth-child(-n+2) { border-bottom: 1px solid var(--ligne); }
-  .grille-marches, .grille-operations { grid-template-columns: minmax(0, 1fr); }
-  .journal summary { grid-template-columns: 10px 49px minmax(56px, .8fr) minmax(78px, 1.3fr) 33px; gap: 5px; padding-inline: 8px; font-size: 12px; }
-  .journal summary .pastille { white-space: normal; font-size: 11px; }
-  .panneau-entete { padding-inline: 11px; }
+.nav a svg { width: 19px; height: 19px; flex: none; }
+.nav a:hover { background: var(--surface-2); color: var(--texte); }
+.nav a[aria-current="page"] { background: var(--surface-3); color: var(--texte); box-shadow: inset 3px 0 0 var(--feu-2); }
+.nav .pastille-nav { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--feu-3); color: #fff; font-size: 11px; text-align: center; }
+.menu-pied { margin-top: auto; display: grid; gap: 10px; padding: 0 6px; }
+.carte-etat { padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--ligne); display: grid; gap: 6px; font-size: 12px; color: var(--texte-2); }
+.carte-etat strong { color: var(--texte); font-size: 13px; }
+
+.contenu { min-width: 0; padding: 0 28px 60px; }
+.entete {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 16px 0 14px;
+  background: linear-gradient(var(--fond) 70%, transparent);
 }
-  </style>
+.entete h1 { font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.035em; font-weight: 760; }
+.entete .sous-titre { color: var(--texte-2); font-size: 13px; }
+.entete-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.statut {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--ligne); color: var(--texte-2); white-space: nowrap;
+}
+.statut i { width: 8px; height: 8px; border-radius: 50%; background: var(--ambre); box-shadow: 0 0 0 0 currentColor; }
+.statut[data-etat="ok"] i { background: var(--vert); animation: pouls 2s infinite; color: rgba(46, 230, 166, .5); }
+.statut[data-etat="off"] i { background: var(--rouge); }
+@keyframes pouls { 0% { box-shadow: 0 0 0 0 currentColor; } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.icone-bouton {
+  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; border: 1px solid var(--ligne);
+  background: var(--surface); color: var(--texte-2); transition: color .2s, border-color .2s, transform .15s;
+}
+.icone-bouton:hover { color: var(--texte); border-color: var(--ligne-forte); }
+.icone-bouton:active { transform: scale(.94); }
+.icone-bouton[aria-pressed="true"] { color: var(--feu-1); border-color: color-mix(in srgb, var(--feu-2) 60%, var(--ligne)); }
+.icone-bouton svg { width: 18px; height: 18px; }
+
+.vue { display: none; animation: apparaitre .35s ease both; }
+.vue.active { display: grid; gap: 18px; }
+@keyframes apparaitre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Cartes ---------- */
+.carte { background: var(--surface); border: 1px solid var(--ligne); border-radius: var(--rayon); min-width: 0; position: relative; }
+.carte-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 0; }
+.carte-entete h2 { font-size: 15px; letter-spacing: -.01em; }
+.carte-entete p { color: var(--texte-3); font-size: 12px; margin-top: 2px; }
+.carte-corps { padding: 14px 18px 18px; }
+.vide { color: var(--texte-3); padding: 22px 4px; text-align: center; font-size: 13px; }
+.grille { display: grid; gap: 18px; }
+.g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g-3-1 { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
+.g-1-1-1 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.segment { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--fond-2); border: 1px solid var(--ligne); }
+.segment button { border: 0; background: transparent; padding: 6px 11px; border-radius: 8px; color: var(--texte-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.segment button:hover { color: var(--texte); }
+.segment button[aria-pressed="true"] { background: var(--surface-3); color: var(--texte); box-shadow: 0 1px 0 rgba(255,255,255,.04) inset; }
+.segment button[data-mode="REEL"][aria-pressed="true"] { background: var(--rouge-fond); color: var(--rouge); }
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border-radius: 11px; font-weight: 650;
+  border: 1px solid var(--ligne); background: var(--surface-2); color: var(--texte); transition: transform .15s, border-color .2s, background .2s;
+  font-size: 13px; text-decoration: none; white-space: nowrap;
+}
+.bouton:hover { border-color: var(--ligne-forte); }
+.bouton:active { transform: scale(.97); }
+.bouton svg { width: 16px; height: 16px; }
+.bouton.feu { border: 0; color: #1a0d05; background: var(--degrade); box-shadow: 0 8px 22px rgba(255, 90, 60, .28); }
+.bouton.petit { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+.etiquette { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .02em; background: var(--surface-3); color: var(--texte-2); white-space: nowrap; }
+.etiquette.vert { background: var(--vert-fond); color: var(--vert); }
+.etiquette.rouge { background: var(--rouge-fond); color: var(--rouge); }
+.etiquette.ambre { background: var(--ambre-fond); color: var(--ambre); }
+.etiquette.bleu { background: var(--bleu-fond); color: var(--bleu); }
+.etiquette.feu { background: var(--degrade); color: #1a0d05; }
+
+/* ---------- Héros BlazyBot ---------- */
+.heros {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 22px; align-items: center; padding: 20px 22px;
+  overflow: hidden; isolation: isolate;
+}
+.heros::before {
+  content: ""; position: absolute; inset: -40% -10% auto auto; width: 520px; height: 520px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, rgba(255, 106, 43, .18), transparent 62%); transition: background .8s;
+}
+.heros[data-humeur="gain"]::before { background: radial-gradient(circle, rgba(46, 230, 166, .2), transparent 62%); }
+.heros[data-humeur="perte"]::before { background: radial-gradient(circle, rgba(255, 92, 122, .2), transparent 62%); }
+.heros[data-humeur="objectif"]::before { background: radial-gradient(circle, rgba(255, 194, 77, .25), transparent 62%); }
+.heros[data-humeur="erreur"]::before { background: radial-gradient(circle, rgba(120, 130, 150, .18), transparent 62%); }
+.bot { --c: var(--feu-2); width: 150px; height: 150px; display: grid; place-items: center; }
+.bot svg { width: 100%; height: 100%; overflow: visible; animation: flotter 3.4s ease-in-out infinite; }
+.bot .tete { fill: var(--surface-3); stroke: var(--c); stroke-width: 3; transition: stroke .6s; }
+.bot .visiere { fill: #0a0e15; }
+:root[data-theme="light"] .bot .visiere { fill: #1b2232; }
+.bot .oeil { fill: var(--c); transform-box: fill-box; transform-origin: center; animation: cligner 5s infinite; transition: fill .6s; filter: drop-shadow(0 0 6px var(--c)); }
+.bot .bouche { fill: none; stroke: var(--c); stroke-width: 4; stroke-linecap: round; transition: stroke .6s; }
+.bot .joue { fill: var(--c); opacity: .25; transition: fill .6s; }
+.bot .corps { fill: var(--surface-2); stroke: var(--ligne-forte); stroke-width: 2; }
+.bot .coeur { fill: var(--c); animation: battre 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; transition: fill .6s; }
+.bot .bras { stroke: var(--ligne-forte); stroke-width: 7; stroke-linecap: round; transform-box: fill-box; }
+.bot .bras-d { transform-origin: 0% 0%; }
+.bot .flamme { transform-box: fill-box; transform-origin: 50% 100%; animation: vaciller 1.1s ease-in-out infinite alternate; }
+.bot .flamme-2 { animation-duration: .8s; animation-delay: .2s; }
+.bot .eclat { fill: var(--feu-1); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bot[data-humeur="gain"] { --c: var(--vert); }
+.bot[data-humeur="gain"] svg { animation: sauter 1.2s ease-in-out infinite; }
+.bot[data-humeur="gain"] .bras-d { animation: saluer 1.2s ease-in-out infinite; }
+.bot[data-humeur="perte"] { --c: var(--rouge); }
+.bot[data-humeur="perte"] svg { animation: hesiter 2.6s ease-in-out infinite; }
+.bot[data-humeur="perte"] .flamme { animation-duration: 2.2s; opacity: .55; }
+.bot[data-humeur="objectif"] { --c: var(--feu-1); }
+.bot[data-humeur="objectif"] svg { animation: sauter .75s ease-in-out infinite; }
+.bot[data-humeur="objectif"] .eclat { animation: scintiller 1.3s ease-in-out infinite; }
+.bot[data-humeur="objectif"] .eclat:nth-of-type(2) { animation-delay: .4s; }
+.bot[data-humeur="objectif"] .eclat:nth-of-type(3) { animation-delay: .8s; }
+.bot[data-humeur="erreur"] { --c: #7b8698; }
+.bot[data-humeur="erreur"] svg, .bot[data-humeur="erreur"] .oeil, .bot[data-humeur="erreur"] .coeur { animation: none; }
+.bot[data-humeur="erreur"] .flamme { opacity: .15; animation: none; }
+.bot.secoue svg { animation: secouer .9s ease-out 1; }
+@keyframes flotter { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes sauter { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-13px); } 60% { transform: translateY(-10px); } }
+@keyframes hesiter { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes cligner { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+@keyframes battre { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.25); } }
+@keyframes vaciller { from { transform: scale(.94, .9) rotate(-3deg); } to { transform: scale(1.04, 1.08) rotate(3deg); } }
+@keyframes saluer { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-40deg); } }
+@keyframes scintiller { 0%, 100% { opacity: 0; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes secouer { 0% { transform: scale(1); } 25% { transform: scale(1.16) rotate(-7deg); } 55% { transform: scale(.94) rotate(5deg); } 100% { transform: scale(1); } }
+.bulle h2 { font-size: clamp(18px, 2vw, 23px); letter-spacing: -.025em; line-height: 1.25; }
+.bulle h2[data-ton="positif"] { color: var(--vert); }
+.bulle h2[data-ton="negatif"] { color: var(--rouge); }
+.bulle h2[data-ton="attention"] { color: var(--ambre); }
+.bulle > p { color: var(--texte-2); margin-top: 6px; max-width: 70ch; }
+.conseils { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.conseils li { display: inline-flex; gap: 8px; align-items: flex-start; padding: 7px 11px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--ligne); font-size: 12.5px; color: var(--texte-2); max-width: 100%; }
+.conseils li::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; background: var(--feu-2); }
+.conseils li[data-ton="alerte"]::before { background: var(--rouge); }
+.conseils li[data-ton="info"]::before { background: var(--bleu); }
+.heros-mode { display: grid; gap: 8px; justify-items: end; align-self: start; }
+.heros-mode small { color: var(--texte-3); font-size: 11.5px; max-width: 250px; text-align: right; }
+.heros-mode code { color: var(--texte); background: var(--surface-3); padding: 0 5px; border-radius: 5px; }
+
+/* ---------- Indicateurs ---------- */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi { padding: 16px 18px; display: grid; gap: 4px; overflow: hidden; }
+.kpi > span { color: var(--texte-2); font-size: 12.5px; font-weight: 550; display: flex; align-items: center; gap: 6px; }
+.kpi strong { font-size: clamp(22px, 2.3vw, 30px); letter-spacing: -.035em; line-height: 1.15; font-weight: 760; }
+.kpi small { color: var(--texte-3); font-size: 12px; min-height: 18px; }
+.kpi canvas { width: 100%; height: 38px; margin-top: 4px; }
+.kpi.vedette { background: linear-gradient(160deg, color-mix(in srgb, var(--feu-2) 13%, var(--surface)), var(--surface) 60%); border-color: color-mix(in srgb, var(--feu-2) 28%, var(--ligne)); }
+.variation { font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+.variation.positif { background: var(--vert-fond); }
+.variation.negatif { background: var(--rouge-fond); }
+
+/* ---------- Objectif ---------- */
+.objectif { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 18px; align-items: center; }
+.anneau { position: relative; width: 150px; height: 150px; }
+.anneau svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.anneau circle { fill: none; stroke-width: 12; }
+.anneau .piste { stroke: var(--surface-3); }
+.anneau .jauge { stroke: url(#degrade-feu); stroke-linecap: round; transition: stroke-dashoffset 1s cubic-bezier(.2, .8, .2, 1); }
+.anneau-centre { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.anneau-centre strong { font-size: 27px; letter-spacing: -.04em; }
+.anneau-centre small { color: var(--texte-3); font-size: 11px; }
+.objectif-infos { display: grid; gap: 10px; }
+.objectif-infos .ligne-cible { display: flex; justify-content: space-between; gap: 10px; color: var(--texte-2); font-size: 13px; }
+.objectif-infos .ligne-cible b { color: var(--texte); }
+.formulaire { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.champ { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--ligne); background: var(--fond-2); }
+.champ input { width: 90px; border: 0; background: transparent; padding: 9px 0; outline: none; }
+.message { font-size: 12px; color: var(--texte-2); min-height: 18px; }
+
+/* ---------- Positions ---------- */
+.positions { display: grid; gap: 12px; }
+.position { padding: 14px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--ligne); display: grid; gap: 10px; transition: border-color .3s; }
+.position.gagne { border-color: color-mix(in srgb, var(--vert) 35%, var(--ligne)); }
+.position.perd { border-color: color-mix(in srgb, var(--rouge) 35%, var(--ligne)); }
+.position-haut { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.position-haut b { font-size: 15px; letter-spacing: -.01em; }
+.position-haut .resultat { margin-left: auto; font-size: 18px; font-weight: 760; }
+.parcours { position: relative; height: 34px; }
+.parcours-piste { position: absolute; left: 0; right: 0; top: 13px; height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, var(--rouge-fond), var(--surface-3) 50%, var(--vert-fond)); }
+.parcours-rempli { position: absolute; top: 13px; height: 8px; border-radius: 4px; transition: left .6s, width .6s, background .6s; }
+.parcours-marque { position: absolute; top: 6px; width: 2px; height: 22px; background: var(--texte-3); border-radius: 1px; }
+.parcours-prix { position: absolute; top: 8px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--texte); border: 3px solid var(--surface-2); box-shadow: 0 0 0 2px var(--c, var(--feu-2)), 0 4px 12px rgba(0,0,0,.35); transition: left .6s; }
+.parcours-bornes { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--texte-3); }
+.parcours-bornes b { color: var(--texte-2); font-weight: 600; }
+
+/* ---------- Graphique & marchés ---------- */
+.graphique { position: relative; height: clamp(260px, 32vw, 390px); }
+.graphique canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.graphique .vide { position: absolute; inset: 0; display: grid; place-items: center; }
+.lecture { padding: 0 18px 14px; color: var(--texte-3); font-size: 12px; min-height: 32px; }
+.legende-chart { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--texte-3); padding: 0 18px 12px; }
+.legende-chart span::before { content: ""; display: inline-block; width: 14px; height: 2px; margin-right: 6px; vertical-align: middle; background: currentColor; }
+.liste-marches { display: grid; gap: 6px; max-height: 470px; overflow: auto; padding-right: 2px; }
+.marche {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) 72px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%;
+  padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; background: var(--surface-2); text-align: left; transition: border-color .2s, background .2s;
+}
+.marche:hover { border-color: var(--ligne-forte); }
+.marche[aria-pressed="true"] { border-color: color-mix(in srgb, var(--feu-2) 55%, var(--ligne)); background: color-mix(in srgb, var(--feu-2) 7%, var(--surface-2)); }
+.marche b { display: block; font-size: 13.5px; }
+.marche small { color: var(--texte-3); font-size: 11px; }
+.marche canvas { width: 72px; height: 28px; }
+.marche .droite { text-align: right; display: grid; gap: 2px; justify-items: end; min-width: 0; }
+.marche .droite .etiquette, .tuile-marche .etiquette { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.marche .prix { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marche .prix { font-weight: 650; border-radius: 6px; padding: 0 4px; transition: background 1s; }
+.marche .prix.monte { background: var(--vert-fond); color: var(--vert); transition: none; }
+.marche .prix.baisse { background: var(--rouge-fond); color: var(--rouge); transition: none; }
+.grille-marches { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.tuile-marche { padding: 14px; display: grid; gap: 8px; text-align: left; border-radius: 14px; border: 1px solid var(--ligne); background: var(--surface); }
+.tuile-marche:hover { border-color: var(--ligne-forte); }
+.tuile-marche .haut { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.tuile-marche canvas { width: 100%; height: 54px; }
+
+/* ---------- Trades & journal ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--ligne); display: grid; gap: 2px; }
+.stat span { color: var(--texte-3); font-size: 12px; }
+.stat strong { font-size: 21px; letter-spacing: -.03em; }
+.courbe { height: 220px; position: relative; }
+.courbe canvas { width: 100%; height: 100%; display: block; }
+.tableau { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tableau th { text-align: left; color: var(--texte-3); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; padding: 0 10px 8px; }
+.tableau td { padding: 10px; border-top: 1px solid var(--ligne); white-space: nowrap; }
+.tableau tr:hover td { background: var(--surface-2); }
+.defile { overflow: auto; }
+.journal { display: grid; gap: 0; max-height: 520px; overflow: auto; }
+.evenement { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 11px 4px; border-top: 1px solid var(--ligne); }
+.evenement:first-child { border-top: 0; }
+.evenement .puce { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-3); color: var(--texte-2); }
+.evenement .puce svg { width: 16px; height: 16px; }
+.evenement .puce.vert { background: var(--vert-fond); color: var(--vert); }
+.evenement .puce.rouge { background: var(--rouge-fond); color: var(--rouge); }
+.evenement .puce.ambre { background: var(--ambre-fond); color: var(--ambre); }
+.evenement .puce.bleu { background: var(--bleu-fond); color: var(--bleu); }
+.evenement .haut { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.evenement time { color: var(--texte-3); font-size: 11.5px; margin-left: auto; }
+.evenement p { color: var(--texte-2); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
+
+/* ---------- Copy trading ---------- */
+.profil { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0; overflow: hidden; }
+.profil-gauche { padding: 22px; display: grid; gap: 14px; background: linear-gradient(150deg, color-mix(in srgb, var(--feu-2) 16%, var(--surface)), var(--surface) 70%); }
+.profil-ident { display: flex; gap: 14px; align-items: center; }
+.profil-ident .marque-logo { width: 54px; height: 54px; border-radius: 16px; }
+.profil-ident .marque-logo svg { width: 30px; height: 30px; }
+.profil-ident h2 { font-size: 22px; letter-spacing: -.03em; }
+.profil-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.profil-chiffres div { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--fond) 45%, transparent); border: 1px solid var(--ligne); }
+.profil-chiffres span { display: block; color: var(--texte-3); font-size: 11px; }
+.profil-chiffres strong { font-size: 19px; letter-spacing: -.03em; }
+.profil-droite { padding: 22px; display: grid; gap: 12px; align-content: start; border-left: 1px solid var(--ligne); }
+.profil-droite .courbe { height: 150px; }
+.actions-partage { display: flex; gap: 8px; flex-wrap: wrap; }
+.signaux { display: grid; gap: 10px; }
+.signal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--ligne); }
+.signal .haut { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.signal p { color: var(--texte-2); font-size: 12.5px; margin-top: 3px; }
+.etapes { counter-reset: etape; list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.etapes li { counter-increment: etape; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; color: var(--texte-2); font-size: 13px; }
+.etapes li::before { content: counter(etape); width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--degrade); color: #1a0d05; font-weight: 800; }
+.etapes b { color: var(--texte); }
+.avertissement { font-size: 12px; color: var(--texte-3); padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--ligne-forte); }
+
+/* ---------- Réglages ---------- */
+.reglage { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--ligne); }
+.reglage:first-child { border-top: 0; }
+.reglage p { color: var(--texte-3); font-size: 12px; }
+.bascule { position: relative; width: 46px; height: 26px; border-radius: 13px; border: 0; background: var(--surface-3); flex: none; transition: background .25s; }
+.bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .25s; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.bascule[aria-checked="true"] { background: var(--feu-2); }
+.bascule[aria-checked="true"]::after { transform: translateX(20px); }
+.parametres { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.parametres div { padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--ligne); }
+.parametres span { display: block; color: var(--texte-3); font-size: 11.5px; }
+.parametres b { font-size: 15px; }
+
+/* ---------- Toasts ---------- */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); }
+.toast {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--ligne-forte); box-shadow: var(--ombre); animation: glisser .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.toast.sortie { animation: partir .3s ease forwards; }
+.toast .puce { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-3); }
+.toast .puce svg { width: 18px; height: 18px; }
+.toast.vert .puce { background: var(--vert-fond); color: var(--vert); }
+.toast.rouge .puce { background: var(--rouge-fond); color: var(--rouge); }
+.toast.ambre .puce { background: var(--ambre-fond); color: var(--ambre); }
+.toast b { display: block; font-size: 13.5px; }
+.toast p { color: var(--texte-2); font-size: 12.5px; }
+@keyframes glisser { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes partir { to { opacity: 0; transform: translateX(30px); } }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
+
+/* ---------- Navigation mobile ---------- */
+.onglets {
+  display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--fond-2) 92%, transparent); border-top: 1px solid var(--ligne); backdrop-filter: blur(16px);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.onglets a { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border-radius: 11px; color: var(--texte-3); text-decoration: none; font-size: 10.5px; font-weight: 600; }
+.onglets a svg { width: 21px; height: 21px; }
+.onglets a[aria-current="page"] { color: var(--feu-1); background: var(--surface-2); }
+
+@media (max-width: 1180px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g-3-1 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .appli { grid-template-columns: minmax(0, 1fr); }
+  .menu { display: none; }
+  .onglets { display: grid; }
+  .contenu { padding: 0 16px 96px; }
+  .heros { grid-template-columns: 96px minmax(0, 1fr); }
+  .bot { width: 96px; height: 96px; }
+  .heros-mode { grid-column: 1 / -1; justify-items: start; }
+  .heros-mode small { text-align: left; }
+  .g-2, .g-1-1-1, .profil { grid-template-columns: minmax(0, 1fr); }
+  .profil-droite { border-left: 0; border-top: 1px solid var(--ligne); }
+  .toasts { bottom: 84px; right: 16px; }
+}
+@media (max-width: 560px) {
+  .entete { flex-wrap: wrap; }
+  .entete-actions { width: 100%; margin-left: 0; }
+  .entete-actions .statut { margin-right: auto; }
+  .kpis { gap: 10px; }
+  .kpi { padding: 13px 14px; }
+  .heros { padding: 16px; gap: 12px; grid-template-columns: 70px minmax(0, 1fr); }
+  .bot { width: 70px; height: 70px; }
+  .conseils li { width: 100%; }
+  .objectif { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .objectif-infos { width: 100%; }
+  .profil-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .marche { grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); }
+  .marche canvas { width: 58px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+</style>
 </head>
 <body>
-  <header class="barre">
-    <div class="barre-interieure">
-      <a class="marque" href="#vue"><span class="logo" aria-hidden="true">N</span><span>Nkap</span></a>
-      <nav aria-label="Sections">
-        <a href="#vue">Vue d’ensemble</a>
-        <a href="#marches">Marchés</a>
-        <a href="#operations">Opérations</a>
-      </nav>
-      <div class="connexion"><span id="voyant" class="point"></span><span id="connexion">Connexion…</span></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="degrade-feu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb02e"/><stop offset=".5" stop-color="#ff6a2b"/><stop offset="1" stop-color="#ff3d6e"/></linearGradient>
+    <linearGradient id="degrade-flamme" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d6e"/><stop offset=".55" stop-color="#ff6a2b"/><stop offset="1" stop-color="#ffd25e"/></linearGradient>
+    <symbol id="i-flamme" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c1.4 3.6 5.4 5.6 5.4 11.1A5.4 5.4 0 0 1 6.6 13.1c0-2.7 1.5-4.5 2.6-5.6 0 2.2 1.1 3.4 2.3 3.4C10.8 7.5 12 4.6 12 2z"/></symbol>
+    <symbol id="i-cockpit" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 13a9 9 0 0 1 18 0M12 13l4-4M5 19h14"/></symbol>
+    <symbol id="i-trades" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M7 4 3.5 7.5M7 4l3.5 3.5M17 20V4m0 16-3.5-3.5M17 20l3.5-3.5"/></symbol>
+    <symbol id="i-marches" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 17l5-5 4 4 8-8M15 8h5v5"/></symbol>
+    <symbol id="i-copie" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M16 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM8 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 20c.6-3 2.8-5 5.5-5 1.2 0 2.3.4 3.2 1M9.5 20c.7-3.6 3.4-6 6.5-6s5.8 2.4 6.5 6"/></symbol>
+    <symbol id="i-contexte" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 5h12v14H6a2 2 0 0 1-2-2V5zM16 9h4v8a2 2 0 0 1-2 2M8 9h4M8 13h4"/></symbol>
+    <symbol id="i-reglages" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 7h10M18 7h2M4 17h4M12 17h8M14 4.5v5M8 14.5v5"/></symbol>
+    <symbol id="i-son" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 10v4h4l5 4V6L8 10H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-lune" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-cloche" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16zM10 21h4"/></symbol>
+    <symbol id="i-haut" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></symbol>
+    <symbol id="i-bas" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 9l7 7 7-7"/></symbol>
+    <symbol id="i-bouclier" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/></symbol>
+    <symbol id="i-point" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+    <symbol id="i-partage" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6h14v-6"/></symbol>
+    <symbol id="i-copier" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M9 9h10v11H9zM5 15H4V4h11v1"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></symbol>
+    <symbol id="i-csv" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></symbol>
+  </defs>
+</svg>
+
+<div class="appli">
+  <aside class="menu" aria-label="Navigation principale">
+    <a class="marque" href="#cockpit" aria-label="BlazyBot, retour au cockpit">
+      <span class="marque-logo"><svg aria-hidden="true"><use href="#i-flamme" style="color:#1a0d05"/></svg></span>
+      <span><b>BlazyBot</b><small>Trading automatique</small></span>
+    </a>
+    <nav class="nav" data-nav>
+      <a href="#cockpit"><svg aria-hidden="true"><use href="#i-cockpit"/></svg>Cockpit</a>
+      <a href="#trades"><svg aria-hidden="true"><use href="#i-trades"/></svg>Trades<span class="pastille-nav" data-compteur-positions hidden></span></a>
+      <a href="#marches"><svg aria-hidden="true"><use href="#i-marches"/></svg>Marchés</a>
+      <a href="#copy"><svg aria-hidden="true"><use href="#i-copie"/></svg>Copy trading</a>
+      <a href="#contexte"><svg aria-hidden="true"><use href="#i-contexte"/></svg>Actualités</a>
+      <a href="#reglages"><svg aria-hidden="true"><use href="#i-reglages"/></svg>Réglages</a>
+    </nav>
+    <div class="menu-pied">
+      <div class="carte-etat">
+        <strong id="menu-compte">Compte en attente</strong>
+        <span id="menu-serveur">—</span>
+        <span id="menu-maj">—</span>
+      </div>
     </div>
-  </header>
-  <main id="vue">
-    <section class="entete" aria-labelledby="titre">
+  </aside>
+
+  <main class="contenu" id="contenu">
+    <header class="entete">
       <div>
-        <h1 id="titre">Tableau de trading</h1>
-        <p id="contexte">En attente du relevé MT5</p>
+        <h1 id="titre-vue">Cockpit</h1>
+        <p class="sous-titre" id="sous-titre">En attente du premier relevé MT5</p>
       </div>
-      <div id="pilotage" hidden>
-        <div class="choix" role="group" aria-label="Mode d’exécution">
-          <button type="button" data-mode="TEST">Observation</button>
-          <button type="button" data-mode="DEMO">Démo</button>
-          <button type="button" data-mode="REEL">Réel</button>
+      <div class="entete-actions">
+        <span class="statut" id="statut" data-etat="off"><i></i><span id="statut-texte">Connexion…</span></span>
+        <button class="icone-bouton" type="button" id="bouton-son" aria-pressed="false" title="Sons des événements"><svg aria-hidden="true"><use href="#i-son"/></svg><span class="lecteur">Sons</span></button>
+        <button class="icone-bouton" type="button" id="bouton-theme" aria-pressed="false" title="Thème clair ou sombre"><svg aria-hidden="true"><use href="#i-lune"/></svg><span class="lecteur">Thème</span></button>
+      </div>
+    </header>
+
+    <!-- ================= COCKPIT ================= -->
+    <section class="vue" data-vue="cockpit" aria-label="Cockpit">
+      <article class="carte heros" id="heros" data-humeur="attente">
+        <div class="bot" id="bot" data-humeur="attente" aria-hidden="true">
+          <svg viewBox="0 0 160 170">
+            <g class="flammes">
+              <path class="flamme" fill="url(#degrade-flamme)" d="M80 6c5 12 20 19 20 37a20 20 0 0 1-40 0c0-9 5-15 9-19 0 7 4 11 8 11-2-11 3-20 3-29z"/>
+              <path class="flamme flamme-2" fill="#ffd25e" opacity=".85" d="M80 26c3 7 10 11 10 20a10 10 0 0 1-20 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 1-11 1-16z"/>
+            </g>
+            <rect class="tete" x="30" y="48" width="100" height="72" rx="24"/>
+            <rect class="visiere" x="42" y="60" width="76" height="46" rx="16"/>
+            <ellipse class="oeil" cx="64" cy="80" rx="7" ry="8"/>
+            <ellipse class="oeil" cx="96" cy="80" rx="7" ry="8"/>
+            <circle class="joue" cx="52" cy="94" r="5"/><circle class="joue" cx="108" cy="94" r="5"/>
+            <path id="bot-bouche" class="bouche" d="M66 95 Q80 98 94 95"/>
+            <line class="bras" x1="44" y1="134" x2="26" y2="150"/>
+            <line class="bras bras-d" x1="116" y1="134" x2="134" y2="150"/>
+            <rect class="corps" x="52" y="124" width="56" height="40" rx="14"/>
+            <path class="coeur" d="M80 152c-6-5-10-8-10-12a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-4 7-10 12z"/>
+            <path class="eclat" d="M18 38l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+            <path class="eclat" d="M146 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+            <path class="eclat" d="M140 96l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+          </svg>
         </div>
-        <p id="message-pilotage" role="status"></p>
-      </div>
-      <p id="aide-mode" class="aide-mode" hidden>Pour changer de mode depuis cette page, mets <code>NKAP_CHOIX_MODE=oui</code> dans <code>.env</code>, puis relance <code>automatique.py</code>.</p>
-    </section>
-    <div class="barre-etat" aria-label="État du robot">
-      <span id="mode" class="pastille">En attente</span>
-      <span id="fenetre"></span>
-      <span id="veto"></span>
-      <span id="maj" class="maj"></span>
-    </div>
+        <div class="bulle">
+          <h2 id="bot-titre">Je me connecte à MT5…</h2>
+          <p id="bot-message" aria-live="polite">Je t’indique ici, en direct, si l’on gagne, si l’on perd et ce que je fais.</p>
+          <ul class="conseils" id="bot-conseils"></ul>
+        </div>
+        <div class="heros-mode">
+          <div class="segment" role="group" aria-label="Mode d’exécution" id="pilotage" hidden>
+            <button type="button" data-mode="TEST">Observation</button>
+            <button type="button" data-mode="DEMO">Démo</button>
+            <button type="button" data-mode="REEL">Réel</button>
+          </div>
+          <span class="etiquette" id="mode-etiquette">Mode inconnu</span>
+          <small id="aide-mode" hidden>Pour changer de mode ici, mets <code>NKAP_CHOIX_MODE=oui</code> dans <code>.env</code> puis relance <code>automatique.py</code>.</small>
+          <small id="message-pilotage" role="status"></small>
+        </div>
+      </article>
 
-    <section class="indicateurs" aria-label="Indicateurs du compte">
-      <div><span>Capital</span><strong id="capital">—</strong><small id="equivalent"></small></div>
-      <div><span>Résultat du jour</span><strong id="jour">—</strong><small id="semaine"></small></div>
-      <div><span>Positions ouvertes</span><strong id="nombre-positions">—</strong><small id="executions"></small></div>
-      <div><span>Budget au stop / position</span><strong id="budget">—</strong><small id="levier"></small></div>
-    </section>
-    <section class="compagnon" aria-label="Assistant Nkap">
-      <div id="robot" class="robot" data-humeur="attente" aria-hidden="true">
-        <svg viewBox="0 0 120 130" role="presentation">
-          <line class="antenne" x1="60" y1="22" x2="60" y2="8"/>
-          <circle class="lampe" cx="60" cy="7" r="5"/>
-          <rect class="coque" x="22" y="22" width="76" height="56" rx="16"/>
-          <rect class="ecran" x="32" y="31" width="56" height="38" rx="10"/>
-          <ellipse class="oeil" cx="48" cy="46" rx="5" ry="6"/>
-          <ellipse class="oeil" cx="72" cy="46" rx="5" ry="6"/>
-          <path id="robot-bouche" class="bouche" d="M48 59 Q60 61 72 59"/>
-          <rect class="coque" x="36" y="82" width="48" height="34" rx="10"/>
-          <line class="bras" x1="34" y1="92" x2="20" y2="106"/>
-          <line class="bras bras-droit" x1="86" y1="92" x2="100" y2="106"/>
-          <path class="eclat" d="M14 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
-          <path class="eclat" d="M106 18 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/>
-        </svg>
+      <div class="kpis">
+        <article class="carte kpi vedette"><span>Capital <span class="variation chiffre" id="kpi-variation" hidden></span></span><strong class="chiffre" id="kpi-capital">—</strong><small id="kpi-capital-detail"></small><canvas id="spark-capital" aria-hidden="true"></canvas></article>
+        <article class="carte kpi"><span>Résultat du jour</span><strong class="chiffre" id="kpi-jour">—</strong><small id="kpi-jour-detail"></small></article>
+        <article class="carte kpi"><span>Positions en cours</span><strong class="chiffre" id="kpi-latent">—</strong><small id="kpi-latent-detail"></small></article>
+        <article class="carte kpi"><span>Risque par trade</span><strong class="chiffre" id="kpi-risque">—</strong><small id="kpi-risque-detail"></small></article>
       </div>
-      <div class="bulle">
-        <strong id="robot-titre">Je me connecte…</strong>
-        <p id="robot-message" role="status" aria-live="polite">J’attends le premier relevé MT5.</p>
-        <ul id="robot-conseils"></ul>
+
+      <div class="grille g-3-1">
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Trades en direct</h2><p>Où en est le prix entre le stop et l’objectif</p></div><span class="etiquette" id="nb-positions">0</span></header>
+          <div class="carte-corps"><div class="positions" id="positions-cockpit"></div></div>
+        </article>
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Objectif de capital</h2><p>Les gains sont réinvestis automatiquement</p></div></header>
+          <div class="carte-corps objectif">
+            <div class="anneau" aria-hidden="true">
+              <svg viewBox="0 0 120 120"><circle class="piste" cx="60" cy="60" r="50"/><circle class="jauge" id="anneau-jauge" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg>
+              <div class="anneau-centre"><strong class="chiffre" id="anneau-pourcent">—</strong><small>de l’objectif</small></div>
+            </div>
+            <div class="objectif-infos">
+              <div class="ligne-cible"><span>Capital</span><b class="chiffre" id="cible-solde">—</b></div>
+              <div class="ligne-cible"><span>Objectif</span><b class="chiffre" id="cible-montant">—</b></div>
+              <div class="ligne-cible"><span>Reste à gagner</span><b class="chiffre" id="cible-reste">—</b></div>
+              <p class="message" id="cible-detail"></p>
+            </div>
+          </div>
+        </article>
       </div>
-      <div class="cible" aria-label="Objectif de capital">
-        <div class="cible-entete"><span>Objectif de capital</span><strong id="cible-chiffres">—</strong></div>
-        <div class="jauge" id="jauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="jauge-remplie"></span></div>
-        <small id="cible-detail"></small>
-        <form id="form-objectif">
-          <label class="lecteur" for="saisie-objectif">Nouvel objectif en dollars</label>
-          <input id="saisie-objectif" type="number" min="1" step="1" inputmode="decimal" placeholder="60">
-          <span>$</span>
-          <button type="submit">Fixer l’objectif</button>
-        </form>
-        <small id="message-objectif" role="status"></small>
+
+      <div class="grille g-3-1">
+        <article class="carte">
+          <header class="carte-entete">
+            <div><h2 id="chart-titre">Graphique</h2><p id="chart-detail">Bougies clôturées</p></div>
+            <div class="segment" role="group" aria-label="Nombre de bougies" data-periode-groupe>
+              <button type="button" data-periode="30">30</button><button type="button" data-periode="60" aria-pressed="true">60</button><button type="button" data-periode="120">120</button>
+            </div>
+          </header>
+          <div class="carte-corps" style="padding-bottom:6px"><div class="graphique"><canvas id="chart" role="img" aria-label="Graphique en chandeliers du marché sélectionné"></canvas><p class="vide" id="chart-vide">Les cours s’afficheront après le premier relevé MT5.</p></div></div>
+          <div class="legende-chart" id="chart-legende"></div>
+          <p class="lecture chiffre" id="chart-lecture"></p>
+        </article>
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Liste de suivi</h2><p id="nb-marches">Marchés MT5</p></div></header>
+          <div class="carte-corps"><div class="liste-marches" id="liste-marches"></div></div>
+        </article>
       </div>
     </section>
 
-    <section id="marches" class="grille-marches" aria-label="Marchés surveillés">
-      <article class="panneau graphique">
-        <header class="panneau-entete">
-          <div><h2 id="symbole">Graphique D1</h2><p id="detail-cours">Bougies journalières clôturées</p></div>
-          <div class="choix periode" role="group" aria-label="Historique du graphique">
-            <button type="button" data-periode="20" aria-pressed="true">20 séances</button>
-            <button type="button" data-periode="60" aria-pressed="false">60 séances</button>
+    <!-- ================= TRADES ================= -->
+    <section class="vue" data-vue="trades" aria-label="Trades">
+      <div class="stats" id="stats-trades"></div>
+      <div class="grille g-3-1">
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Résultat cumulé</h2><p>Trades fermés des 30 derniers jours</p></div></header>
+          <div class="carte-corps"><div class="courbe"><canvas id="courbe-trades" aria-label="Courbe du résultat cumulé" role="img"></canvas></div></div>
+        </article>
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Positions ouvertes</h2><p>Suivi en temps réel</p></div></header>
+          <div class="carte-corps"><div class="positions" id="positions-trades"></div></div>
+        </article>
+      </div>
+      <article class="carte">
+        <header class="carte-entete"><div><h2>Historique des trades</h2><p>Montants en dollars</p></div>
+          <label class="champ" style="padding-right:4px"><span class="lecteur">Filtrer par marché</span><select id="filtre-historique" style="border:0;background:transparent;padding:7px 0"><option value="">Tous les marchés</option></select></label>
+        </header>
+        <div class="carte-corps defile"><table class="tableau chiffre" id="table-historique"></table></div>
+      </article>
+      <article class="carte">
+        <header class="carte-entete"><div><h2>Journal du robot</h2><p>Décisions et réponses du courtier</p></div>
+          <div class="segment" role="group" aria-label="Filtrer le journal" data-filtre-journal>
+            <button type="button" data-filtre="all" aria-pressed="true">Tout</button><button type="button" data-filtre="execution">Exécutions</button><button type="button" data-filtre="blocages">Blocages</button>
           </div>
         </header>
-        <div class="zone-cours">
-          <canvas id="cours" role="img" aria-label="Graphique des bougies D1"></canvas>
-          <p id="vide-cours">Les cours s’afficheront après le premier relevé MT5.</p>
-        </div>
-        <p class="lecture-cours" id="lecture-cours"></p>
-      </article>
-      <article class="panneau">
-        <header class="panneau-entete"><div><h2>Liste de suivi</h2><p id="nombre-marches">Marchés MT5</p></div></header>
-        <div id="liste-marches" class="liste-marches"></div>
+        <div class="carte-corps"><div class="journal" id="journal"></div></div>
       </article>
     </section>
 
-    <section id="operations" class="grille-operations" aria-label="Opérations du robot">
-      <article class="panneau">
-        <header class="panneau-entete">
-          <div><h2>Journal des opérations</h2><p>Décisions et réponses du courtier</p></div>
-          <label class="filtre"><span class="lecteur">Filtrer le journal</span>
-            <select id="filtre">
-              <option value="all">Toutes les décisions</option>
-              <option value="execution">Exécutions uniquement</option>
-              <option value="blocages">Blocages et veto</option>
-              <option value="test">Passages en test</option>
-            </select>
-          </label>
+    <!-- ================= MARCHÉS ================= -->
+    <section class="vue" data-vue="marches" aria-label="Marchés">
+      <article class="carte">
+        <header class="carte-entete">
+          <div><h2 id="chart2-titre">Graphique</h2><p id="chart2-detail">Bougies clôturées</p></div>
+          <div class="segment" role="group" aria-label="Nombre de bougies" data-periode-groupe>
+            <button type="button" data-periode="30">30</button><button type="button" data-periode="60" aria-pressed="true">60</button><button type="button" data-periode="120">120</button>
+          </div>
         </header>
-        <div class="journal" id="journal"></div>
+        <div class="carte-corps" style="padding-bottom:6px"><div class="graphique"><canvas id="chart2" role="img" aria-label="Graphique en chandeliers du marché sélectionné"></canvas><p class="vide" id="chart2-vide">Aucune bougie reçue.</p></div></div>
+        <div class="legende-chart" id="chart2-legende"></div>
+        <p class="lecture chiffre" id="chart2-lecture"></p>
       </article>
-      <article class="panneau">
-        <header class="panneau-entete"><div><h2>Positions ouvertes</h2><p>Positions du robot sur le compte actif</p></div></header>
-        <div id="positions" class="positions"></div>
+      <div class="grille-marches" id="grille-marches"></div>
+    </section>
+
+    <!-- ================= COPY TRADING ================= -->
+    <section class="vue" data-vue="copy" aria-label="Copy trading">
+      <article class="carte profil">
+        <div class="profil-gauche">
+          <div class="profil-ident">
+            <span class="marque-logo"><svg aria-hidden="true"><use href="#i-flamme" style="color:#1a0d05"/></svg></span>
+            <div><h2>BlazyBot</h2><p class="attenue">Stratégie automatique · Turtles + contrarien · <span id="profil-periode">H4</span></p></div>
+          </div>
+          <div class="profil-chiffres">
+            <div><span>Résultat 30 j</span><strong class="chiffre" id="profil-net">—</strong></div>
+            <div><span>Trades gagnants</span><strong class="chiffre" id="profil-reussite">—</strong></div>
+            <div><span>Facteur de profit</span><strong class="chiffre" id="profil-pf">—</strong></div>
+            <div><span>Trades fermés</span><strong class="chiffre" id="profil-nb">—</strong></div>
+            <div><span>Risque / trade</span><strong class="chiffre" id="profil-risque">—</strong></div>
+            <div><span>Ratio visé</span><strong class="chiffre" id="profil-ratio">—</strong></div>
+          </div>
+          <div class="actions-partage">
+            <button class="bouton feu" type="button" id="bouton-carte"><svg aria-hidden="true"><use href="#i-image"/></svg>Télécharger la carte de performance</button>
+            <button class="bouton" type="button" id="bouton-resume"><svg aria-hidden="true"><use href="#i-copier"/></svg>Copier le résumé</button>
+            <button class="bouton" type="button" id="bouton-csv"><svg aria-hidden="true"><use href="#i-csv"/></svg>Exporter l’historique</button>
+          </div>
+        </div>
+        <div class="profil-droite">
+          <h2 style="font-size:15px">Évolution du résultat</h2>
+          <div class="courbe"><canvas id="courbe-profil" role="img" aria-label="Courbe du résultat publiée"></canvas></div>
+          <p class="avertissement">Les performances passées ne préjugent pas des performances futures. Le trading à effet de levier peut entraîner la perte de tout le capital. Partager des signaux n’est pas un conseil en investissement.</p>
+        </div>
+      </article>
+
+      <div class="grille g-2">
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Fil des signaux à partager</h2><p>Positions ouvertes et derniers trades, prêts à envoyer</p></div></header>
+          <div class="carte-corps"><div class="signaux" id="signaux"></div></div>
+        </article>
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Proposer la copie de tes trades</h2><p>Par le programme officiel de HFM</p></div></header>
+          <div class="carte-corps" style="display:grid;gap:16px">
+            <ol class="etapes">
+              <li><span><b>Fais vérifier ton compte</b> dans myHF : la vérification est requise pour devenir fournisseur de stratégie.</span></li>
+              <li><span><b>Ouvre « Copy Trading » dans myHF</b> et crée une stratégie liée au compte où tourne BlazyBot.</span></li>
+              <li><span><b>Fixe ta commission</b> et décris la stratégie : unité de temps, risque par trade, ratio visé (repris ci-contre).</span></li>
+              <li><span><b>Partage ta carte de performance</b> et le fil des signaux : les abonnés copient automatiquement chez HFM, sans te confier leur argent.</span></li>
+            </ol>
+            <p class="avertissement">BlazyBot n’exécute jamais d’ordres sur le compte d’une autre personne. La copie passe par HFM, qui gère les comptes des abonnés et leurs règles de risque. Vérifie les conditions et la réglementation de ton pays avant de proposer tes signaux.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= ACTUALITÉS ================= -->
+    <section class="vue" data-vue="contexte" aria-label="Actualités et calendrier">
+      <div class="grille g-2">
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Annonces à fort impact</h2><p id="etat-calendrier">Calendrier économique MT5</p></div></header>
+          <div class="carte-corps defile" id="annonces"></div>
+        </article>
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Actualités vues par Claude</h2><p>Avis consultatif, sans effet sur les ordres</p></div></header>
+          <div class="carte-corps" id="actus"></div>
+        </article>
+      </div>
+      <article class="carte">
+        <header class="carte-entete"><div><h2>Revue Claude</h2><p>Résultats passés et propositions à tester</p></div></header>
+        <div class="carte-corps" id="revue"></div>
+      </article>
+      <article class="carte" id="carte-fantome" hidden>
+        <header class="carte-entete"><div><h2>Observation fantôme</h2><p>Comparaison des versions EBSW et ER</p></div></header>
+        <div class="carte-corps" id="fantome"></div>
       </article>
     </section>
 
-    <section class="grille-operations" aria-label="Contexte de marché">
-      <article class="panneau">
-        <header class="panneau-entete"><div><h2>Annonces à fort impact</h2><p id="etat-calendrier">Calendrier économique MT5</p></div></header>
-        <div id="annonces" class="positions"></div>
+    <!-- ================= RÉGLAGES ================= -->
+    <section class="vue" data-vue="reglages" aria-label="Réglages">
+      <div class="grille g-2">
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Objectif de capital</h2><p>Les nouvelles entrées s’arrêtent quand il est atteint</p></div></header>
+          <div class="carte-corps" style="display:grid;gap:10px">
+            <form class="formulaire" id="form-objectif">
+              <label class="champ"><span class="lecteur">Nouvel objectif en dollars</span><input id="saisie-objectif" type="number" min="1" step="1" inputmode="decimal" placeholder="60"><span class="attenue">$</span></label>
+              <button class="bouton feu" type="submit">Fixer l’objectif</button>
+            </form>
+            <p class="message" id="message-objectif" role="status"></p>
+          </div>
+        </article>
+        <article class="carte">
+          <header class="carte-entete"><div><h2>Interface</h2><p>Préférences enregistrées sur ce navigateur</p></div></header>
+          <div class="carte-corps">
+            <div class="reglage"><div><b>Sons des événements</b><p>Un son court à chaque entrée, sortie ou blocage.</p></div><button class="bascule" type="button" role="switch" aria-checked="false" id="bascule-son"><span class="lecteur">Sons</span></button></div>
+            <div class="reglage"><div><b>Notifications du navigateur</b><p>Même quand l’onglet est en arrière-plan.</p></div><button class="bascule" type="button" role="switch" aria-checked="false" id="bascule-notif"><span class="lecteur">Notifications</span></button></div>
+            <div class="reglage"><div><b>Thème clair</b><p>Le thème sombre reste conseillé pour les longues sessions.</p></div><button class="bascule" type="button" role="switch" aria-checked="false" id="bascule-theme"><span class="lecteur">Thème clair</span></button></div>
+          </div>
+        </article>
+      </div>
+      <article class="carte">
+        <header class="carte-entete"><div><h2>Paramètres du robot</h2><p>Modifiables dans le fichier .env, puis relancer automatique.py</p></div></header>
+        <div class="carte-corps"><div class="parametres" id="parametres"></div></div>
       </article>
-      <article class="panneau">
-        <header class="panneau-entete"><div><h2>Actualités vues par Claude</h2><p>Avis consultatif, sans effet sur les ordres</p></div></header>
-        <div id="actus" class="vide"></div>
-      </article>
-    </section>
-
-    <section class="panneau" id="fantome" hidden>
-      <header class="panneau-entete"><div><h2>Observation fantôme</h2><p>Comparaison des versions EBSW et ER</p></div></header>
-      <div id="observations" class="positions"></div>
-    </section>
-    <section class="panneau" id="revue-claude">
-      <header class="panneau-entete"><div><h2>Revue Claude</h2><p>Résultats passés et propositions à tester</p></div></header>
-      <div class="vide" id="contenu-revue"></div>
     </section>
   </main>
-  <script>
+</div>
+
+<nav class="onglets" aria-label="Navigation" data-nav>
+  <a href="#cockpit"><svg aria-hidden="true"><use href="#i-cockpit"/></svg>Cockpit</a>
+  <a href="#trades"><svg aria-hidden="true"><use href="#i-trades"/></svg>Trades</a>
+  <a href="#marches"><svg aria-hidden="true"><use href="#i-marches"/></svg>Marchés</a>
+  <a href="#copy"><svg aria-hidden="true"><use href="#i-copie"/></svg>Copy</a>
+  <a href="#contexte"><svg aria-hidden="true"><use href="#i-contexte"/></svg>Actus</a>
+  <a href="#reglages"><svg aria-hidden="true"><use href="#i-reglages"/></svg>Réglages</a>
+</nav>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+
+<script>
 "use strict";
-
+/* ================= Outils ================= */
 const $ = (id) => document.getElementById(id);
-const temps = new Intl.DateTimeFormat("fr-FR", {
-  timeZone: "Africa/Douala", hour: "2-digit", minute: "2-digit", second: "2-digit"
-});
-const dateCourte = new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Douala", day: "2-digit", month: "2-digit" });
-const format = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtPrix = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 6, minimumFractionDigits: 2 });
-const argent = (v, devise = "") => Number.isFinite(v) ? [format.format(v), devise].filter(Boolean).join(" ") : "—";
-const gain = (v, devise) => Number.isFinite(v) ? (v > 0 ? "+" : "") + argent(v, devise) : "—";
-const prix = (v) => Number.isFinite(v) ? fmtPrix.format(v) : "—";
-const cleMarche = (m) => m.courtier + "/" + m.marche;
-// Le compte Cent compte en USC : 100 USC = 1 $. Tout est affiché en dollars.
-const facteurs = { USD: 1, USC: 100 };
-const enDollars = (v, devise) => Number.isFinite(v) && facteurs[devise] ? v / facteurs[devise] : NaN;
-const dollars = (v) => Number.isFinite(v) ? format.format(v) + " $" : "—";
-const gainDollars = (v) => Number.isFinite(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + format.format(Math.abs(v)) + " $" : "—";
-const periodeActive = () => etat.periode || "H4";
-const signes = { achat: "positif", vente: "negatif" };
-const etatsMode = { TEST: "Observation", DEMO: "Démo", REEL: "Réel" };
+const tous = (sel) => [...document.querySelectorAll(sel)];
+function el(balise, attrs = {}, ...enfants) {
+  const n = document.createElement(balise);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const e of enfants.flat()) if (e != null && e !== false) n.append(e instanceof Node ? e : document.createTextNode(String(e)));
+  return n;
+}
+function icone(nom) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#i-" + nom);
+  svg.append(use);
+  return svg;
+}
+const memoire = {
+  lire(cle, defaut) { try { const v = localStorage.getItem("blazybot." + cle); return v == null ? defaut : JSON.parse(v); } catch { return defaut; } },
+  ecrire(cle, v) { try { localStorage.setItem("blazybot." + cle, JSON.stringify(v)); } catch { /* stockage indisponible */ } }
+};
+const DOUALA = "Africa/Douala";
+const fmtHeure = new Intl.DateTimeFormat("fr-FR", { timeZone: DOUALA, hour: "2-digit", minute: "2-digit" });
+const fmtHeureS = new Intl.DateTimeFormat("fr-FR", { timeZone: DOUALA, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const fmtJour = new Intl.DateTimeFormat("fr-FR", { timeZone: DOUALA, day: "2-digit", month: "2-digit" });
+const fmt2 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt1 = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+const fmtPrix = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+const FACTEURS = { USD: 1, USC: 100 };
+const fini = Number.isFinite;
+const prix = (v) => fini(v) && v > 0 ? fmtPrix.format(v) : "—";
+const dollars = (v) => fini(v) ? fmt2.format(v) + " $" : "—";
+const signe = (v) => fini(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + fmt2.format(Math.abs(v)) + " $" : "—";
+const ton = (v) => v > 0 ? "positif" : v < 0 ? "negatif" : "";
+const quand = (iso) => { const d = new Date(iso); return fini(d.valueOf()) ? fmtJour.format(d) + " " + fmtHeure.format(d) : "—"; };
+const depuisEpoch = (s) => fini(s) && s > 0 ? new Date(s * 1000) : null;
+const cssVar = (nom) => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
 
+/* ================= État ================= */
 let etat = {};
-let jeton = null;
-let marcheChoisi = "";
-let periode = 20;
-let pointeur = null;
-let graphique = null;
-let signatureMarches = "";
-let signatureJournal = "";
+let frais = false;
+let pilotage = null;
 let jetonReglages = null;
+let selection = memoire.lire("marche", "");
+let periode = memoire.lire("periode", 60);
+let filtreJournal = "all";
 let humeurPrecedente = "";
+let prixPrecedents = {};
+let ticketsConnus = null;
+let evenementsConnus = null;
+let capitalAffiche = null;
+const prefs = { son: memoire.lire("son", false), notif: memoire.lire("notif", false), theme: memoire.lire("theme", "dark") };
 
-function noeud(balise, texte = "", classe = "") {
-  const element = document.createElement(balise);
-  if (texte) element.textContent = texte;
-  if (classe) element.className = classe;
-  return element;
-}
-
+const compte = () => Object.values(etat.courtiers || {})[0] || null;
+const devise = () => compte()?.devise || "USD";
+const usd = (v) => fini(v) && FACTEURS[devise()] ? v / FACTEURS[devise()] : NaN;
+const periodeRobot = () => etat.periode || "H4";
+const marches = () => etat.marches || [];
+const cle = (m) => m.courtier + "/" + m.marche;
 function marcheActif() {
-  const marches = etat.marches || [];
-  return marches.find((m) => cleMarche(m) === marcheChoisi) || marches[0];
+  const liste = marches();
+  return liste.find((m) => cle(m) === selection) || liste.find((m) => m.bougies?.length) || liste[0];
 }
 
-function compteActif() {
-  return etat.courtiers?.[marcheActif()?.courtier] || Object.values(etat.courtiers || {})[0];
+/* ================= Navigation ================= */
+const TITRES = { cockpit: "Cockpit", trades: "Trades", marches: "Marchés", copy: "Copy trading", contexte: "Actualités", reglages: "Réglages" };
+function router() {
+  const vue = (location.hash || "#cockpit").slice(1);
+  const nom = TITRES[vue] ? vue : "cockpit";
+  tous("[data-vue]").forEach((s) => s.classList.toggle("active", s.dataset.vue === nom));
+  tous("[data-nav] a").forEach((a) => { if (a.getAttribute("href") === "#" + nom) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  $("titre-vue").textContent = TITRES[nom];
+  requestAnimationFrame(dessinerTout);
 }
+addEventListener("hashchange", router);
 
-function montrerCompte() {
-  const c = compteActif();
-  const devise = c?.devise;
-  const t = etat.risque_pct;
-  const a = c?.objectif;
-  const nom = marcheActif()?.courtier || Object.keys(etat.courtiers || {})[0];
-  $("contexte").textContent = c
-    ? [nom, c.reel ? "Compte réel" : "Compte démo", c.serveur].filter(Boolean).join(" · ")
-    : etat.maj ? etat.message || "Aucun compte connecté" : "En attente du relevé MT5";
-  const usd = (v) => enDollars(v, devise);
-  $("capital").textContent = Number.isFinite(usd(c?.capital)) ? dollars(usd(c.capital)) : argent(c?.capital, devise);
-  $("equivalent").textContent = [
-    Number.isFinite(usd(c?.solde)) ? "Solde : " + dollars(usd(c.solde)) : "",
-    devise && devise !== "USD" && Number.isFinite(c?.capital) ? "≈ " + argent(c.capital, devise) : ""
-  ].filter(Boolean).join(" · ");
-  $("jour").textContent = Number.isFinite(usd(c?.resultat_jour)) ? gainDollars(usd(c.resultat_jour)) : gain(c?.resultat_jour, devise);
-  $("jour").className = c?.resultat_jour > 0 ? "positif" : c?.resultat_jour < 0 ? "negatif" : "";
-  $("semaine").textContent = c ? "Semaine : " + (Number.isFinite(usd(c.resultat_semaine))
-    ? gainDollars(usd(c.resultat_semaine)) : gain(c.resultat_semaine, devise)) : "";
-  const positions = c?.positions || [];
-  $("nombre-positions").textContent = c ? String(positions.length) : "—";
-  const latent = positions.reduce((somme, p) => somme + p.resultat, 0);
-  $("executions").textContent = c ? [
-    "Latent : " + (Number.isFinite(usd(latent)) ? gainDollars(usd(latent)) : gain(latent, devise)),
-    Number.isFinite(c.transactions) ? c.transactions + " exécution(s) du jour" : ""
-  ].filter(Boolean).join(" · ") : "";
-  const budget = c?.capital * t / 100;
-  $("budget").textContent = Number.isFinite(usd(budget)) ? dollars(usd(budget)) : argent(budget, devise);
-  $("levier").textContent = [Number.isFinite(t) ? format.format(t) + " % du capital" : "",
-    Number.isFinite(etat.tp_multiple) ? "gain visé " + dollars(usd(budget) * etat.tp_multiple) + " (" + format.format(etat.tp_multiple) + "R)" : "",
-    Number.isFinite(usd(c?.marge_libre)) ? "Marge libre : " + dollars(usd(c.marge_libre)) : ""].filter(Boolean).join(" · ");
-  montrerObjectif(c, a);
+/* ================= Thème, sons, notifications ================= */
+function appliquerTheme() {
+  document.documentElement.dataset.theme = prefs.theme;
+  $("bouton-theme").setAttribute("aria-pressed", String(prefs.theme === "light"));
+  $("bascule-theme").setAttribute("aria-checked", String(prefs.theme === "light"));
+  requestAnimationFrame(dessinerTout);
+}
+function basculerTheme() { prefs.theme = prefs.theme === "light" ? "dark" : "light"; memoire.ecrire("theme", prefs.theme); appliquerTheme(); }
+$("bouton-theme").addEventListener("click", basculerTheme);
+$("bascule-theme").addEventListener("click", basculerTheme);
 
-  const bloc = $("positions");
-  if (!positions.length) {
-    bloc.replaceChildren(noeud("p", c ? "Aucune position ouverte du robot." : "Données de position indisponibles.", "vide"));
-    return;
-  }
-  const table = noeud("table", "", "chiffres");
-  const titres = table.createTHead().insertRow();
-  ["Marché / ticket", "Sens", "Lots", "Entrée", "Stop", "Objectif (TP)", "Latent"].forEach((titre) => titres.append(noeud("th", titre)));
-  const corps = table.createTBody();
-  for (const p of positions) {
-    const ligne = corps.insertRow();
-    [p.symbole + (p.ticket != null ? " #" + p.ticket : ""), p.sens, p.volume,
-      prix(p.prix), p.stop > 0 ? prix(p.stop) : "—", p.objectif > 0 ? prix(p.objectif) : "—",
-      Number.isFinite(usd(p.resultat)) ? gainDollars(usd(p.resultat)) : gain(p.resultat, devise)].forEach((v, i) => {
-      const cellule = ligne.insertCell();
-      cellule.textContent = v ?? "—";
-      if (i === 6) cellule.className = p.resultat > 0 ? "positif" : p.resultat < 0 ? "negatif" : "";
+let audio = null;
+function jouer(type) {
+  if (!prefs.son) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = { gain: [660, 880, 1320], perte: [440, 330], info: [740, 990], alerte: [520, 520] }[type] || [740];
+    notes.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const t = audio.currentTime + i * 0.11;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.25);
     });
+  } catch { /* audio indisponible */ }
+}
+function appliquerSon() {
+  $("bouton-son").setAttribute("aria-pressed", String(prefs.son));
+  $("bascule-son").setAttribute("aria-checked", String(prefs.son));
+}
+function basculerSon() { prefs.son = !prefs.son; memoire.ecrire("son", prefs.son); appliquerSon(); if (prefs.son) jouer("info"); }
+$("bouton-son").addEventListener("click", basculerSon);
+$("bascule-son").addEventListener("click", basculerSon);
+$("bascule-notif").addEventListener("click", async () => {
+  if (!prefs.notif && "Notification" in window) {
+    try { prefs.notif = (await Notification.requestPermission()) === "granted"; } catch { prefs.notif = false; }
+    if (!prefs.notif) toast("Notifications refusées", "Autorise-les dans les réglages du navigateur.", "ambre");
+  } else prefs.notif = false;
+  memoire.ecrire("notif", prefs.notif);
+  $("bascule-notif").setAttribute("aria-checked", String(prefs.notif));
+});
+
+function toast(titre, texte, couleur = "", nomIcone = "flamme") {
+  const t = el("div", { class: "toast " + couleur, role: "status" },
+    el("span", { class: "puce" }, icone(nomIcone)), el("div", {}, el("b", { text: titre }), el("p", { text: texte })));
+  $("toasts").prepend(t);
+  while ($("toasts").children.length > 4) $("toasts").lastChild.remove();
+  setTimeout(() => { t.classList.add("sortie"); setTimeout(() => t.remove(), 320); }, 6500);
+  if (prefs.notif && document.hidden && "Notification" in window && Notification.permission === "granted") {
+    try { new Notification("BlazyBot · " + titre, { body: texte }); } catch { /* notification refusée */ }
   }
-  bloc.replaceChildren(table);
 }
 
-function montrerObjectif(c, a) {
-  const solde = Number.isFinite(a?.solde_usd) ? a.solde_usd : enDollars(c?.capital, c?.devise);
-  const cible = Number.isFinite(a?.cible_usd) ? a.cible_usd : etat.objectif_cible_usd;
-  const jauge = $("jauge");
-  if (!Number.isFinite(cible)) {
-    $("cible-chiffres").textContent = "—";
-    $("cible-detail").textContent = "Aucun objectif actif.";
-    $("jauge-remplie").style.width = "0%";
-    return;
-  }
-  const part = Number.isFinite(solde) ? Math.max(0, Math.min(1, solde / cible)) : 0;
-  $("cible-chiffres").textContent = dollars(solde) + " / " + dollars(cible);
-  $("jauge-remplie").style.width = (part * 100).toFixed(1) + "%";
-  jauge.setAttribute("aria-valuenow", String(Math.round(part * 100)));
-  jauge.dataset.atteint = String(Boolean(a?.atteint));
-  const reste = cible - solde;
-  $("cible-detail").textContent = a?.atteint
-    ? "Objectif atteint : nouvelles entrées arrêtées. Fixe un objectif plus haut pour continuer."
-    : Number.isFinite(reste) ? format.format(part * 100) + " % · il reste " + dollars(reste)
-      + (a ? "" : " · suivi appliqué en mode réel") : "";
-  const saisie = $("saisie-objectif");
-  if (document.activeElement !== saisie && !saisie.value) saisie.placeholder = String(cible);
+function confettis() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = $("confetti"), ctx = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const couleurs = ["#ffb02e", "#ff6a2b", "#ff3d6e", "#2ee6a6", "#6fa8ff"];
+  const p = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 14, vy: Math.random() * -12 - 4, r: Math.random() * 6 + 3, c: couleurs[Math.floor(Math.random() * couleurs.length)], a: Math.random() * 6 }));
+  let n = 0;
+  (function image() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    for (const q of p) { q.vy += .35; q.x += q.vx; q.y += q.vy; q.a += .2; ctx.fillStyle = q.c; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.fillRect(-q.r / 2, -q.r / 2, q.r, q.r * .6); ctx.restore(); }
+    if (++n < 140) requestAnimationFrame(image); else ctx.clearRect(0, 0, c.width, c.height);
+  })();
 }
 
+/* ================= Dessin ================= */
+function preparer(canvas) {
+  const r = window.devicePixelRatio || 1;
+  const { width, height } = canvas.getBoundingClientRect();
+  if (width < 10 || height < 10) return null;
+  canvas.width = Math.round(width * r); canvas.height = Math.round(height * r);
+  const ctx = canvas.getContext("2d"); ctx.setTransform(r, 0, 0, r, 0, 0);
+  return { ctx, width, height };
+}
+function sparkline(canvas, valeurs, couleur) {
+  const p = preparer(canvas); if (!p) return;
+  const { ctx, width, height } = p;
+  ctx.clearRect(0, 0, width, height);
+  const v = valeurs.filter(fini); if (v.length < 2) return;
+  const mini = Math.min(...v), maxi = Math.max(...v), e = maxi - mini || Math.abs(maxi) * .001 || 1;
+  const x = (i) => i * width / (v.length - 1), y = (val) => height - 3 - (val - mini) / e * (height - 6);
+  const g = ctx.createLinearGradient(0, 0, 0, height);
+  g.addColorStop(0, couleur + "55"); g.addColorStop(1, couleur + "00");
+  ctx.beginPath(); v.forEach((val, i) => i ? ctx.lineTo(x(i), y(val)) : ctx.moveTo(x(i), y(val)));
+  ctx.lineTo(width, height); ctx.lineTo(0, height); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); v.forEach((val, i) => i ? ctx.lineTo(x(i), y(val)) : ctx.moveTo(x(i), y(val)));
+  ctx.strokeStyle = couleur; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+}
+function couleurHex(nom) { const c = cssVar(nom); return /^#[0-9a-f]{6}$/i.test(c) ? c : "#ff6a2b"; }
+
+function courbe(canvas, points) {
+  const p = preparer(canvas); if (!p) return;
+  const { ctx, width, height } = p;
+  ctx.clearRect(0, 0, width, height);
+  if (points.length < 2) { ctx.fillStyle = cssVar("--texte-3"); ctx.font = "13px " + cssVar("--police"); ctx.textAlign = "center"; ctx.fillText("Pas encore assez de trades fermés", width / 2, height / 2); return; }
+  const v = [0, ...points], mini = Math.min(...v), maxi = Math.max(...v), e = maxi - mini || 1;
+  const g0 = 34, d0 = width - 10, h0 = 12, b0 = height - 22;
+  const x = (i) => g0 + i * (d0 - g0) / (v.length - 1), y = (val) => b0 - (val - mini) / e * (b0 - h0);
+  ctx.strokeStyle = cssVar("--ligne"); ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(g0, y(0)); ctx.lineTo(d0, y(0)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = cssVar("--texte-3"); ctx.font = "11px " + cssVar("--police"); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  ctx.fillText(fmt1.format(maxi) + " $", g0 - 4, y(maxi)); ctx.fillText(fmt1.format(mini) + " $", g0 - 4, y(mini));
+  const couleur = v.at(-1) >= 0 ? couleurHex("--vert") : couleurHex("--rouge");
+  const g = ctx.createLinearGradient(0, h0, 0, b0); g.addColorStop(0, couleur + "44"); g.addColorStop(1, couleur + "00");
+  ctx.beginPath(); v.forEach((val, i) => i ? ctx.lineTo(x(i), y(val)) : ctx.moveTo(x(i), y(val)));
+  ctx.lineTo(x(v.length - 1), b0); ctx.lineTo(x(0), b0); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); v.forEach((val, i) => i ? ctx.lineTo(x(i), y(val)) : ctx.moveTo(x(i), y(val)));
+  ctx.strokeStyle = couleur; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.stroke();
+  v.forEach((val, i) => { if (!i) return; ctx.beginPath(); ctx.arc(x(i), y(val), 3, 0, 7); ctx.fillStyle = val >= v[i - 1] ? couleurHex("--vert") : couleurHex("--rouge"); ctx.fill(); });
+}
+
+const graphes = {};
+function libelleBougie(texte) {
+  const [jour, heure] = String(texte).split(" ");
+  const d = jour.slice(5).split("-").reverse().join("/");
+  return heure && periodeRobot() !== "D1" ? d + " " + heure.slice(0, 2) + "h" : d;
+}
+function dessinerChart(idCanvas, prefixe) {
+  const canvas = $(idCanvas);
+  const m = marcheActif();
+  const bougies = (m?.bougies || []).slice(-periode);
+  $(prefixe + "-titre").textContent = m ? (m.symbole || m.marche) + " · " + periodeRobot() : "Graphique " + periodeRobot();
+  $(prefixe + "-detail").textContent = fini(m?.bid) ? "Bid " + prix(m.bid) + " · Ask " + prix(m.ask) + " · " + (m.statut || "") : "Bougies " + periodeRobot() + " clôturées";
+  $(prefixe + "-vide").hidden = bougies.length > 0;
+  const p = preparer(canvas); if (!p) return;
+  const { ctx, width, height } = p;
+  ctx.clearRect(0, 0, width, height);
+  const position = (compte()?.positions || []).find((x) => x.symbole === m?.symbole);
+  const legende = $(prefixe + "-legende");
+  legende.replaceChildren();
+  if (!bougies.length) { graphes[idCanvas] = null; $(prefixe + "-lecture").textContent = ""; return; }
+  const niveaux = [];
+  if (fini(m?.bid)) niveaux.push({ v: m.bid, c: couleurHex("--bleu"), t: "Prix" });
+  if (position) {
+    niveaux.push({ v: position.prix, c: couleurHex("--texte-2") || "#a3aec3", t: "Entrée" });
+    if (position.stop > 0) niveaux.push({ v: position.stop, c: couleurHex("--rouge"), t: "Stop" });
+    if (position.objectif > 0) niveaux.push({ v: position.objectif, c: couleurHex("--vert"), t: "Objectif" });
+  }
+  legende.append(...niveaux.map((n) => el("span", { style: "color:" + n.c, text: n.t + " " + prix(n.v) })));
+  const g0 = 8, d0 = width - 66, h0 = 10, b0 = height - 24;
+  const valeurs = bougies.flatMap((b) => [b[2], b[3]]).concat(niveaux.map((n) => n.v));
+  let maxi = Math.max(...valeurs), mini = Math.min(...valeurs);
+  const marge = (maxi - mini) * .06 || maxi * .002; maxi += marge; mini -= marge;
+  const pas = (d0 - g0) / bougies.length;
+  const x = (i) => g0 + (i + .5) * pas, y = (v) => h0 + (maxi - v) * (b0 - h0) / (maxi - mini);
+  graphes[idCanvas] = { g0, pas, n: bougies.length, bougies, y, mini, maxi, h0, b0, d0 };
+  ctx.font = "11px " + cssVar("--police"); ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const yy = h0 + (b0 - h0) * i / 4, val = maxi - (maxi - mini) * i / 4;
+    ctx.strokeStyle = cssVar("--ligne"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g0, yy); ctx.lineTo(d0, yy); ctx.stroke();
+    ctx.fillStyle = cssVar("--texte-3"); ctx.textAlign = "left"; ctx.fillText(prix(val), d0 + 6, yy);
+  }
+  const reperes = Math.min(width < 500 ? 3 : 6, bougies.length);
+  ctx.textAlign = "center";
+  for (let j = 0; j < reperes; j++) { const i = Math.round(j * (bougies.length - 1) / Math.max(1, reperes - 1)); ctx.fillText(libelleBougie(bougies[i][0]), Math.min(d0 - 30, Math.max(g0 + 30, x(i))), b0 + 13); }
+  const vert = couleurHex("--vert"), rouge = couleurHex("--rouge"), larg = Math.max(1.5, Math.min(12, pas * .62));
+  bougies.forEach(([, o, h, b, c], i) => {
+    const col = c >= o ? vert : rouge;
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x(i), y(h)); ctx.lineTo(x(i), y(b)); ctx.stroke();
+    ctx.fillRect(x(i) - larg / 2, Math.min(y(o), y(c)), larg, Math.max(1, Math.abs(y(o) - y(c))));
+  });
+  for (const n of niveaux) {
+    ctx.strokeStyle = n.c; ctx.setLineDash(n.t === "Prix" ? [] : [5, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(g0, y(n.v)); ctx.lineTo(d0, y(n.v)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = n.c; const larg2 = 62; ctx.fillRect(d0 + 2, y(n.v) - 9, larg2, 18);
+    ctx.fillStyle = "#0b0e14"; ctx.textAlign = "left"; ctx.fillText(prix(n.v), d0 + 6, y(n.v));
+  }
+  const curseur = curseurs[idCanvas];
+  const i = curseur == null ? bougies.length - 1 : Math.min(bougies.length - 1, curseur);
+  if (curseur != null) {
+    ctx.strokeStyle = cssVar("--texte-3"); ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(x(i), h0); ctx.lineTo(x(i), b0); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const [d, o, h, b, c] = bougies[i];
+  const variation = o ? (c - o) / o * 100 : 0;
+  $(prefixe + "-lecture").textContent = libelleBougie(d) + " · O " + prix(o) + " · H " + prix(h) + " · B " + prix(b) + " · C " + prix(c) + " · " + (variation >= 0 ? "+" : "") + fmt2.format(variation) + " %";
+}
+const curseurs = {};
+for (const [idCanvas, prefixe] of [["chart", "chart"], ["chart2", "chart2"]]) {
+  const canvas = $(idCanvas);
+  canvas.addEventListener("pointermove", (e) => {
+    const g = graphes[idCanvas]; if (!g) return;
+    const i = Math.floor((e.offsetX - g.g0) / g.pas);
+    const v = i >= 0 && i < g.n ? i : null;
+    if (v !== curseurs[idCanvas]) { curseurs[idCanvas] = v; dessinerChart(idCanvas, prefixe); }
+  });
+  canvas.addEventListener("pointerleave", () => { curseurs[idCanvas] = null; dessinerChart(idCanvas, prefixe); });
+}
+tous("[data-periode-groupe]").forEach((groupe) => groupe.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-periode]"); if (!b) return;
+  periode = Number(b.dataset.periode); memoire.ecrire("periode", periode);
+  tous("[data-periode]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.periode) === periode)));
+  dessinerTout();
+}));
+tous("[data-periode]").forEach((x) => x.setAttribute("aria-pressed", String(Number(x.dataset.periode) === periode)));
+
+/* ================= Rendu : robot ================= */
+const BOUCHES = { gain: "M64 92 Q80 108 96 92", perte: "M64 101 Q80 89 96 101", objectif: "M62 91 Q80 112 98 91", erreur: "M66 97 L94 97", attente: "M66 95 Q80 99 94 95" };
 function changerHumeur(humeur) {
-  const robot = $("robot");
+  const bot = $("bot");
   if (humeurPrecedente && humeur !== humeurPrecedente) {
-    robot.classList.remove("transition");
-    void robot.offsetWidth;  // relance l'animation de transition
-    robot.classList.add("transition");
-    setTimeout(() => robot.classList.remove("transition"), 950);
+    bot.classList.remove("secoue"); void bot.offsetWidth; bot.classList.add("secoue");
+    setTimeout(() => bot.classList.remove("secoue"), 950);
+    if (humeur === "gain") jouer("gain"); else if (humeur === "perte") jouer("perte");
+    if (humeur === "objectif") confettis();
   }
   humeurPrecedente = humeur;
-  robot.dataset.humeur = humeur;
-  const bouches = { gain: "M46 56 Q60 68 74 56", perte: "M46 63 Q60 53 74 63", objectif: "M44 55 Q60 72 76 55",
-    erreur: "M48 60 L72 60", attente: "M48 59 Q60 61 72 59" };
-  $("robot-bouche").setAttribute("d", bouches[humeur] || bouches.attente);
+  bot.dataset.humeur = humeur; $("heros").dataset.humeur = humeur;
+  $("bot-bouche").setAttribute("d", BOUCHES[humeur] || BOUCHES.attente);
 }
-
-function montrerCompagnon(frais) {
-  const c = compteActif();
-  const devise = c?.devise;
+function rendreRobot() {
+  const c = compte();
   const positions = c?.positions || [];
-  const latent = enDollars(positions.reduce((s, p) => s + (p.resultat || 0), 0), devise);
-  const marches = etat.marches || [];
+  const latent = usd(positions.reduce((s, p) => s + (p.resultat || 0), 0));
   const a = c?.objectif;
   const conseils = [];
-  let humeur = "attente", titre, message, ton = "";
+  let humeur = "attente", titre, message, t = "";
   if (!frais) {
-    humeur = "erreur"; ton = "attention";
-    titre = "Je ne reçois plus de nouvelles de MT5";
+    humeur = "erreur"; t = "attention";
+    titre = etat.maj ? "Je ne reçois plus de nouvelles de MT5" : "Je me connecte à MT5…";
     message = "Vérifie que MetaTrader 5 est ouvert et connecté, et que automatique.py tourne toujours.";
   } else if (a?.atteint) {
-    humeur = "objectif"; ton = "attention";
-    titre = "Objectif atteint, bravo !";
-    message = "Le capital a atteint " + dollars(a.cible_usd) + ". Je n’ouvre plus de position tant que tu ne fixes pas un objectif plus haut.";
+    humeur = "objectif"; t = "attention";
+    titre = "Objectif atteint, bravo ! 🎉";
+    message = "Le capital a atteint " + dollars(a.cible_usd) + ". Je n’ouvre plus de position tant que tu ne fixes pas un objectif plus haut dans Réglages.";
   } else if (positions.length && latent > 0) {
-    humeur = "gain"; ton = "positif";
-    titre = "Nous sommes en profit : " + gainDollars(latent);
-    message = positions.length + " position(s) ouverte(s). Je laisse courir jusqu’à l’objectif (TP) ; le stop protège le reste.";
+    humeur = "gain"; t = "positif";
+    titre = "On est en profit : " + signe(latent);
+    message = positions.length + " trade(s) en cours. Je laisse courir vers l’objectif ; le stop protège le reste.";
   } else if (positions.length && latent < 0) {
-    humeur = "perte"; ton = "negatif";
-    titre = "Nous sommes en perte : " + gainDollars(latent);
-    message = "Pas de panique : chaque position a un stop, la perte maximale reste limitée à environ "
-      + dollars(enDollars(c.capital * etat.risque_pct / 100, devise)) + " par position.";
+    humeur = "perte"; t = "negatif";
+    titre = "On est en perte : " + signe(latent);
+    message = "Pas de panique : chaque trade a un stop. La perte maximale reste limitée à environ " + dollars(usd(c.capital * etat.risque_pct / 100)) + " par trade.";
   } else if (positions.length) {
-    titre = "Positions à l’équilibre";
-    message = positions.length + " position(s) ouverte(s), résultat latent nul pour l’instant.";
+    titre = "Trades à l’équilibre"; message = positions.length + " trade(s) en cours, résultat nul pour l’instant.";
   } else {
-    titre = "Je surveille " + marches.length + " marchés en " + periodeActive();
-    message = "Aucune position ouverte. Je décide à chaque clôture de bougie " + periodeActive()
-      + " : j’entre seulement sur une cassure des 20 dernières bougies.";
+    titre = "Je surveille " + marches().length + " marchés en " + periodeRobot();
+    message = "Aucun trade ouvert. Je décide à chaque clôture de bougie " + periodeRobot() + ", et seulement sur un signal net.";
   }
   if (frais) {
-    if (c?.blocage) conseils.push("Protection active : " + c.blocage + ".");
-    if (etat.mode !== "ORDRES") {
-      conseils.push(etat.choix_mode ? "Mode Observation : je n’envoie aucun ordre. Choisis Démo ou Réel en haut à droite."
-        : "Mode Observation : je n’envoie aucun ordre. Mets MODE=ORDRES et COMPTE_REEL_CONFIRME=oui dans .env pour trader.");
-    } else if (etat.compte_reel && etat.ordres_autorises) {
-      conseils.push("Ordres réels activés : chaque position risque au plus " + format.format(etat.risque_pct) + " % du capital.");
-    }
-    if (etat.entrees_ouvertes === false) conseils.push("Entrées fermées pour l’instant (fenêtre " + etat.heure_entree + "–" + etat.heure_limite + ", heure de Douala).");
-    const chargement = marches.filter((m) => m.statut === "Historique en chargement").length;
-    if (chargement) conseils.push(chargement + " marché(s) chargent encore leur historique dans MT5 : ouvre leur graphique " + periodeActive() + " si ça dure.");
+    if (c?.blocage) conseils.push(["Protection active : " + c.blocage + ".", "alerte"]);
+    if (etat.mode !== "ORDRES") conseils.push([etat.choix_mode ? "Mode Observation : je n’envoie aucun ordre. Choisis Démo ou Réel à droite." : "Mode Observation : aucun ordre. Mets MODE=ORDRES dans .env pour trader.", "info"]);
+    else if (etat.compte_reel && etat.ordres_autorises) conseils.push(["Ordres réels activés · " + fmt1.format(etat.risque_pct) + " % de risque par trade.", ""]);
+    if (etat.entrees_ouvertes === false) conseils.push(["Entrées fermées (fenêtre " + etat.heure_entree + "–" + etat.heure_limite + ", heure de Douala).", "info"]);
     const maintenant = Date.now();
-    const bloquante = (etat.calendrier?.annonces || []).find((a) => Date.parse(a.debut_blocage) <= maintenant && maintenant <= Date.parse(a.fin_blocage));
-    const prochaine = (etat.calendrier?.annonces || []).find((a) => Date.parse(a.debut_blocage) > maintenant);
-    if (bloquante) conseils.push("Annonce " + bloquante.devise + " (" + bloquante.titre + ") : pas de nouvelle entrée sur les marchés en " + bloquante.devise + " jusqu’à " + temps.format(new Date(bloquante.fin_blocage)).slice(0, 5) + ".");
-    else if (prochaine) conseils.push("Prochaine annonce forte : " + prochaine.devise + " à " + heureDouala(prochaine.utc) + " (" + prochaine.titre + ").");
-    if (etat.calendrier?.etat === "absent" && etat.calendrier.minutes > 0) conseils.push("Calendrier absent : installe l’expert CalendrierNkap dans MT5 pour éviter les annonces.");
-    const refus = (etat.evenements || []).filter((e) => e.action === "refus taille").length;
-    if (refus) conseils.push(refus + " signal(aux) récent(s) refusé(s) : même 0,01 lot risquait plus que le budget autorisé.");
-    const cible = Number.isFinite(a?.cible_usd) ? a.cible_usd : etat.objectif_cible_usd;
-    const solde = Number.isFinite(a?.solde_usd) ? a.solde_usd : enDollars(c?.capital, devise);
-    if (!a?.atteint && Number.isFinite(cible) && Number.isFinite(solde)) conseils.push("Objectif : encore " + dollars(cible - solde) + " pour atteindre " + dollars(cible) + ".");
+    const annonces = etat.calendrier?.annonces || [];
+    const bloquante = annonces.find((x) => Date.parse(x.debut_blocage) <= maintenant && maintenant <= Date.parse(x.fin_blocage));
+    const prochaine = annonces.find((x) => Date.parse(x.debut_blocage) > maintenant);
+    if (bloquante) conseils.push(["Annonce " + bloquante.devise + " (" + bloquante.titre + ") : pas d’entrée en " + bloquante.devise + " jusqu’à " + fmtHeure.format(new Date(bloquante.fin_blocage)) + ".", "alerte"]);
+    else if (prochaine) conseils.push(["Prochaine annonce forte : " + prochaine.devise + " à " + quand(prochaine.utc) + ".", "info"]);
+    const chargement = marches().filter((m) => m.statut === "Historique en chargement").length;
+    if (chargement) conseils.push([chargement + " marché(s) chargent leur historique dans MT5.", "info"]);
+    const cible = a?.cible_usd ?? etat.objectif_cible_usd, solde = a?.solde_usd ?? usd(c?.capital);
+    if (!a?.atteint && fini(cible) && fini(solde) && cible > solde) conseils.push(["Objectif : encore " + dollars(cible - solde) + " pour atteindre " + dollars(cible) + ".", ""]);
   }
   changerHumeur(humeur);
-  $("robot-titre").textContent = titre;
-  $("robot-titre").dataset.ton = ton;
-  $("robot-message").textContent = message;
-  $("robot-conseils").replaceChildren(...conseils.slice(0, 5).map((texte) => noeud("li", texte)));
+  $("bot-titre").textContent = titre; $("bot-titre").dataset.ton = t;
+  $("bot-message").textContent = message;
+  $("bot-conseils").replaceChildren(...conseils.slice(0, 5).map(([texte, t2]) => el("li", { "data-ton": t2, text: texte })));
 }
 
-const heureDouala = (iso) => { const d = new Date(iso); return Number.isFinite(d.valueOf()) ? dateCourte.format(d) + " " + temps.format(d).slice(0, 5) : "—"; };
+/* ================= Rendu : compte ================= */
+function animerCapital(cible) {
+  if (!fini(cible)) { $("kpi-capital").textContent = "—"; capitalAffiche = null; return; }
+  const depart = capitalAffiche ?? cible, debut = performance.now();
+  capitalAffiche = cible;
+  const etape = (t) => {
+    const k = Math.min(1, (t - debut) / 700), e = 1 - Math.pow(1 - k, 3);
+    $("kpi-capital").textContent = dollars(depart + (cible - depart) * e);
+    if (k < 1) requestAnimationFrame(etape);
+  };
+  requestAnimationFrame(etape);
+}
+function enregistrerCapital(v) {
+  if (!fini(v)) return [];
+  const cleMem = "capital." + (compte()?.serveur || "") + "." + new Date().toISOString().slice(0, 10);
+  const serie = memoire.lire(cleMem, []);
+  if (!serie.length || Math.abs(serie.at(-1)[1] - v) > 1e-9 || Date.now() - serie.at(-1)[0] > 60000) serie.push([Date.now(), v]);
+  while (serie.length > 720) serie.shift();
+  memoire.ecrire(cleMem, serie);
+  return serie;
+}
+function rendreCompte() {
+  const c = compte();
+  $("sous-titre").textContent = c ? ["HFM", c.reel ? "Compte réel" : "Compte démo", c.serveur].filter(Boolean).join(" · ") : etat.maj ? (etat.message || "Aucun compte connecté") : "En attente du premier relevé MT5";
+  $("menu-compte").textContent = c ? (c.reel ? "Compte réel" : "Compte démo") + " · " + devise() : "Compte en attente";
+  $("menu-serveur").textContent = c?.serveur || "—";
+  $("menu-maj").textContent = etat.maj ? "Relevé " + fmtHeureS.format(new Date(etat.maj)) : "—";
+  const capital = usd(c?.capital);
+  if (capital !== capitalAffiche) animerCapital(capital);
+  const serie = enregistrerCapital(capital);
+  const variation = serie.length > 1 ? capital - serie[0][1] : NaN;
+  $("kpi-variation").hidden = !fini(variation) || Math.abs(variation) < 0.005;
+  $("kpi-variation").textContent = signe(variation);
+  $("kpi-variation").className = "variation chiffre " + ton(variation);
+  $("kpi-capital-detail").textContent = [fini(usd(c?.solde)) ? "Solde " + dollars(usd(c.solde)) : "", devise() !== "USD" && fini(c?.capital) ? "≈ " + fmt2.format(c.capital) + " " + devise() : ""].filter(Boolean).join(" · ");
+  requestAnimationFrame(() => sparkline($("spark-capital"), serie.map((s) => s[1]), couleurHex(fini(variation) && variation < 0 ? "--rouge" : "--feu-2")));
+  const jour = usd(c?.resultat_jour);
+  $("kpi-jour").textContent = signe(jour); $("kpi-jour").className = "chiffre " + ton(jour);
+  $("kpi-jour-detail").textContent = c ? "Semaine " + signe(usd(c.resultat_semaine)) + " · " + (c.transactions ?? 0) + " exécution(s)" : "";
+  const positions = c?.positions || [];
+  const latent = usd(positions.reduce((s, p) => s + (p.resultat || 0), 0));
+  $("kpi-latent").textContent = positions.length ? signe(latent) : "0"; $("kpi-latent").className = "chiffre " + (positions.length ? ton(latent) : "");
+  $("kpi-latent-detail").textContent = positions.length ? positions.length + " trade(s) ouvert(s)" : "Aucun trade ouvert";
+  const budget = usd(c?.capital * (etat.risque_pct || 0) / 100);
+  $("kpi-risque").textContent = dollars(budget);
+  $("kpi-risque-detail").textContent = fini(etat.risque_pct) ? fmt1.format(etat.risque_pct) + " % du capital · gain visé " + dollars(budget * (etat.tp_multiple || 0)) : "";
+  tous("[data-compteur-positions]").forEach((n) => { n.hidden = !positions.length; n.textContent = positions.length; });
+  $("nb-positions").textContent = positions.length + " ouvert" + (positions.length > 1 ? "s" : "");
+  document.title = (positions.length && fini(latent) ? signe(latent) + " · " : "") + "BlazyBot";
+  rendreObjectif(c);
+}
+function rendreObjectif(c) {
+  const a = c?.objectif;
+  const solde = a?.solde_usd ?? usd(c?.capital);
+  const cible = a?.cible_usd ?? etat.objectif_cible_usd;
+  const part = fini(solde) && fini(cible) && cible > 0 ? Math.max(0, Math.min(1, solde / cible)) : 0;
+  $("anneau-jauge").style.strokeDashoffset = String(314.16 * (1 - part));
+  $("anneau-pourcent").textContent = fini(cible) ? Math.round(part * 100) + " %" : "—";
+  $("cible-solde").textContent = dollars(solde);
+  $("cible-montant").textContent = dollars(cible);
+  $("cible-reste").textContent = fini(cible) && fini(solde) ? dollars(Math.max(0, cible - solde)) : "—";
+  $("cible-detail").textContent = !fini(cible) ? "Aucun objectif actif." : a?.atteint ? "Objectif atteint : nouvelles entrées arrêtées. Relève-le dans Réglages." : a ? "Suivi actif sur le compte réel." : "Appliqué en mode réel.";
+  const saisie = $("saisie-objectif");
+  if (fini(cible) && document.activeElement !== saisie && !saisie.value) saisie.placeholder = String(cible);
+}
 
-function montrerContexte() {
+/* ================= Rendu : positions ================= */
+function carteTrade(p) {
+  const m = marches().find((x) => x.symbole === p.symbole);
+  const achat = p.sens === "achat";
+  const courant = fini(p.prix_actuel) && p.prix_actuel > 0 ? p.prix_actuel : (achat ? m?.bid : m?.ask);
+  const resultat = usd(p.resultat);
+  const sl = p.stop, tp = p.objectif;
+  const carte = el("div", { class: "position " + (resultat > 0 ? "gagne" : resultat < 0 ? "perd" : "") });
+  const r = sl > 0 && fini(courant) ? (achat ? (courant - p.prix) / (p.prix - sl) : (p.prix - courant) / (sl - p.prix)) : NaN;
+  carte.append(el("div", { class: "position-haut" },
+    el("span", { class: "etiquette " + (achat ? "vert" : "rouge"), text: achat ? "ACHAT" : "VENTE" }),
+    el("b", { text: p.symbole }), el("span", { class: "attenue chiffre", text: p.volume + " lot" }),
+    fini(r) ? el("span", { class: "etiquette " + (r >= 0 ? "vert" : "rouge"), text: (r >= 0 ? "+" : "−") + fmt1.format(Math.abs(r)) + " R" }) : null,
+    el("span", { class: "resultat chiffre " + ton(resultat), text: signe(resultat) })));
+  if (sl > 0 && tp > 0 && fini(courant)) {
+    const vers = (v) => Math.max(0, Math.min(1, achat ? (v - sl) / (tp - sl) : (sl - v) / (sl - tp)));
+    const pE = vers(p.prix), pC = vers(courant);
+    const couleur = pC >= pE ? "var(--vert)" : "var(--rouge)";
+    const parcours = el("div", { class: "parcours", role: "img", "aria-label": "Prix actuel " + prix(courant) + " entre le stop " + prix(sl) + " et l’objectif " + prix(tp) });
+    parcours.append(el("div", { class: "parcours-piste" }),
+      el("div", { class: "parcours-rempli", style: "left:" + Math.min(pE, pC) * 100 + "%;width:" + Math.abs(pC - pE) * 100 + "%;background:" + couleur }),
+      el("div", { class: "parcours-marque", style: "left:" + pE * 100 + "%" }),
+      el("div", { class: "parcours-prix", style: "left:" + pC * 100 + "%;--c:" + couleur }));
+    carte.append(parcours, el("div", { class: "parcours-bornes chiffre" },
+      el("span", {}, "Stop ", el("b", { text: prix(sl) })), el("span", {}, "Entrée ", el("b", { text: prix(p.prix) })),
+      el("span", {}, "Prix ", el("b", { text: prix(courant) })), el("span", {}, "Objectif ", el("b", { text: prix(tp) }))));
+  } else {
+    carte.append(el("div", { class: "parcours-bornes chiffre" }, el("span", {}, "Entrée ", el("b", { text: prix(p.prix) })), el("span", {}, "Stop ", el("b", { text: prix(sl) })), el("span", {}, "Objectif ", el("b", { text: prix(tp) }))));
+  }
+  return carte;
+}
+function rendrePositions() {
+  const positions = compte()?.positions || [];
+  for (const id of ["positions-cockpit", "positions-trades"]) {
+    $(id).replaceChildren(...(positions.length ? positions.map(carteTrade) : [el("p", { class: "vide", text: frais ? "Aucun trade ouvert. Je guette le prochain signal." : "Données de position indisponibles." })]));
+  }
+  const tickets = new Set(positions.map((p) => String(p.ticket)));
+  if (ticketsConnus) {
+    for (const p of positions) if (!ticketsConnus.has(String(p.ticket))) { toast("Nouveau trade : " + (p.sens === "achat" ? "achat " : "vente ") + p.symbole, p.volume + " lot à " + prix(p.prix) + " · stop " + prix(p.stop) + " · objectif " + prix(p.objectif), p.sens === "achat" ? "vert" : "rouge", p.sens === "achat" ? "haut" : "bas"); jouer("info"); }
+    for (const t of ticketsConnus) if (!tickets.has(t)) { toast("Trade fermé", "Ticket #" + t + " · résultat dans l’historique.", "ambre", "point"); }
+  }
+  if (frais) ticketsConnus = tickets;
+}
+
+/* ================= Rendu : marchés ================= */
+function rendreMarches() {
+  const liste = marches();
+  const actif = marcheActif();
+  if (actif) selection = cle(actif);
+  $("nb-marches").textContent = liste.length ? liste.length + " marchés · bougies " + periodeRobot() : "Marchés MT5";
+  const signalTexte = (m) => m.statut === "achat" ? "Signal achat" : m.statut === "vente" ? "Signal vente"
+    : /chargement/i.test(m.statut || "") ? "Chargement" : /indisponible/i.test(m.statut || "") ? "Indisponible"
+    : /^Aucun signal/i.test(m.statut || "") ? "Pas de signal" : m.statut || "—";
+  const signalCouleur = (m) => m.statut === "achat" ? "vert" : m.statut === "vente" ? "rouge" : /indisponible|chargement/i.test(m.statut || "") ? "ambre" : "";
+  const choisir = (m) => () => { selection = cle(m); memoire.ecrire("marche", selection); curseurs.chart = curseurs.chart2 = null; rendreMarches(); dessinerTout(); };
+  const enCours = new Set((compte()?.positions || []).map((p) => p.symbole));
+  $("liste-marches").replaceChildren(...(liste.length ? liste.map((m) => {
+    const ancien = prixPrecedents[cle(m)];
+    const sens = fini(ancien) && fini(m.bid) && m.bid !== ancien ? (m.bid > ancien ? "monte" : "baisse") : "";
+    const b = el("button", { class: "marche", type: "button", "aria-pressed": String(cle(m) === selection), onclick: choisir(m) },
+      el("span", {}, el("b", { text: m.symbole || m.marche }), el("small", { text: enCours.has(m.symbole) ? "● trade en cours" : m.courtier })),
+      el("canvas", { "data-spark": cle(m), "aria-hidden": "true" }),
+      el("span", { class: "droite" }, el("span", { class: "prix chiffre " + sens, text: prix(m.bid ?? m.bougies?.at(-1)?.[4]) }), el("span", { class: "etiquette " + signalCouleur(m), text: signalTexte(m) })));
+    return b;
+  }) : [el("p", { class: "vide", text: "En attente des symboles MT5." })]));
+  $("grille-marches").replaceChildren(...liste.map((m) => {
+    const fermes = (m.bougies || []).map((x) => x[4]);
+    const varJour = fermes.length > 6 ? (fermes.at(-1) - fermes.at(-7)) / fermes.at(-7) * 100 : NaN;
+    return el("button", { class: "tuile-marche", type: "button", onclick: () => { choisir(m)(); scrollTo({ top: 0, behavior: "smooth" }); } },
+      el("div", { class: "haut" }, el("b", { text: m.symbole || m.marche }), el("span", { class: "etiquette " + signalCouleur(m), text: signalTexte(m) })),
+      el("canvas", { "data-spark-grand": cle(m), "aria-hidden": "true" }),
+      el("div", { class: "haut" }, el("span", { class: "chiffre", text: prix(m.bid ?? fermes.at(-1)) }), el("span", { class: "chiffre " + ton(varJour), text: fini(varJour) ? (varJour >= 0 ? "+" : "") + fmt2.format(varJour) + " %" : "" })));
+  }));
+  for (const m of liste) prixPrecedents[cle(m)] = m.bid;
+  requestAnimationFrame(() => {
+    for (const m of liste) {
+      const fermes = (m.bougies || []).slice(-40).map((x) => x[4]);
+      const couleur = couleurHex(fermes.at(-1) >= fermes[0] ? "--vert" : "--rouge");
+      const petit = document.querySelector('[data-spark="' + CSS.escape(cle(m)) + '"]');
+      const grand = document.querySelector('[data-spark-grand="' + CSS.escape(cle(m)) + '"]');
+      if (petit) sparkline(petit, fermes, couleur);
+      if (grand) sparkline(grand, fermes, couleur);
+    }
+  });
+}
+
+/* ================= Rendu : historique, stats, journal ================= */
+function trades() {
+  return (compte()?.historique || []).map((t) => ({ ...t, net$: usd(t.net) })).filter((t) => fini(t.net$));
+}
+function statistiques(liste) {
+  const gains = liste.filter((t) => t.net$ > 0), pertes = liste.filter((t) => t.net$ < 0);
+  const somme = (l) => l.reduce((s, t) => s + t.net$, 0);
+  let serie = 0;
+  for (let i = liste.length - 1; i >= 0; i--) { const s = Math.sign(liste[i].net$); if (!serie || Math.sign(serie) === s) serie += s; else break; }
+  return {
+    nb: liste.length, net: somme(liste), reussite: liste.length ? gains.length / liste.length * 100 : NaN,
+    pf: pertes.length ? somme(gains) / Math.abs(somme(pertes)) : gains.length ? Infinity : NaN,
+    moyGain: gains.length ? somme(gains) / gains.length : NaN, moyPerte: pertes.length ? somme(pertes) / pertes.length : NaN,
+    meilleur: liste.length ? Math.max(...liste.map((t) => t.net$)) : NaN, pire: liste.length ? Math.min(...liste.map((t) => t.net$)) : NaN, serie,
+  };
+}
+const pfTexte = (pf) => pf === Infinity ? "∞" : fini(pf) ? fmt2.format(pf) : "—";
+function rendreTrades() {
+  const liste = trades(), s = statistiques(liste);
+  const tuile = (titre, valeur, classe = "") => el("div", { class: "stat" }, el("span", { text: titre }), el("strong", { class: "chiffre " + classe, text: valeur }));
+  $("stats-trades").replaceChildren(
+    tuile("Résultat 30 jours", signe(s.net), ton(s.net)), tuile("Trades fermés", String(s.nb)),
+    tuile("Trades gagnants", fini(s.reussite) ? fmt1.format(s.reussite) + " %" : "—"), tuile("Facteur de profit", pfTexte(s.pf), s.pf >= 1 ? "positif" : s.pf < 1 ? "negatif" : ""),
+    tuile("Gain moyen", signe(s.moyGain), "positif"), tuile("Perte moyenne", signe(s.moyPerte), "negatif"),
+    tuile("Série en cours", s.serie ? Math.abs(s.serie) + (s.serie > 0 ? " gain(s)" : " perte(s)") : "—", ton(s.serie)));
+  const filtre = $("filtre-historique");
+  const symboles = [...new Set(liste.map((t) => t.symbole))].sort();
+  if (filtre.options.length - 1 !== symboles.length) {
+    const choix = filtre.value;
+    filtre.replaceChildren(el("option", { value: "", text: "Tous les marchés" }), ...symboles.map((x) => el("option", { value: x, text: x })));
+    filtre.value = symboles.includes(choix) ? choix : "";
+  }
+  const vus = liste.filter((t) => !filtre.value || t.symbole === filtre.value).slice().reverse();
+  const table = $("table-historique");
+  table.replaceChildren();
+  if (!vus.length) { table.append(el("tbody", {}, el("tr", {}, el("td", { class: "vide", text: "Aucun trade fermé sur 30 jours." })))); return; }
+  table.append(el("thead", {}, el("tr", {}, ...["Fermeture", "Marché", "Sens", "Lots", "Entrée", "Sortie", "Résultat"].map((t) => el("th", { text: t })))),
+    el("tbody", {}, ...vus.map((t) => el("tr", {},
+      el("td", { text: depuisEpoch(t.fermeture) ? quand(depuisEpoch(t.fermeture).toISOString()) : "—" }), el("td", {}, el("b", { text: t.symbole })),
+      el("td", {}, el("span", { class: "etiquette " + (t.sens === "achat" ? "vert" : "rouge"), text: t.sens })), el("td", { text: String(t.volume ?? "—") }),
+      el("td", { text: prix(t.prix_entree) }), el("td", { text: prix(t.prix_sortie) }), el("td", { class: ton(t.net$), text: signe(t.net$) })))));
+}
+$("filtre-historique").addEventListener("change", rendreTrades);
+
+function classer(e) {
+  const r = (e.resultat || "").toLowerCase(), a = (e.action || "").toLowerCase();
+  if ((a === "entrée" || a === "sortie") && r === "ok") return [a === "entrée" ? "Entrée exécutée" : "Sortie exécutée", "vert", "execution", a === "entrée" ? "haut" : "point"];
+  if (a === "annonce") return ["Reporté : annonce", "ambre", "blocages", "contexte"];
+  if (a === "exposition") return ["Refusé : même pari", "ambre", "blocages", "bouclier"];
+  if (a === "refus taille") return ["Risque hors limite", "ambre", "blocages", "bouclier"];
+  if (a === "objectif") return ["Arrêt objectif", "ambre", "blocages", "bouclier"];
+  if (a === "take profit") return ["Objectif posé", "bleu", "info", "point"];
+  if (r === "non envoyé") return [e.mode === "TEST" ? "Simulation" : "Ordre non envoyé", e.mode === "TEST" ? "bleu" : "rouge", e.mode === "TEST" ? "info" : "blocages", "point"];
+  return [a || "Décision", "bleu", "info", "point"];
+}
+const instantEvenement = (e) => { const t = typeof e.heure === "string" && e.heure ? new Date(e.heure.includes("T") ? e.heure : e.heure.replace(" ", "T") + ":00Z") : null; return t && fini(t.valueOf()) ? t : null; };
+function rendreJournal() {
+  const evenements = etat.evenements || [];
+  const vus = evenements.map((e) => [e, classer(e)]).filter(([, c]) => filtreJournal === "all" || c[2] === filtreJournal);
+  $("journal").replaceChildren(...(vus.length ? vus.map(([e, [libelle, couleur, , nomIcone]]) => {
+    const t = instantEvenement(e);
+    return el("div", { class: "evenement" }, el("span", { class: "puce " + couleur }, icone(nomIcone)),
+      el("div", {}, el("div", { class: "haut" }, el("b", { text: e.symbole || e.courtier || "—" }), el("span", { class: "etiquette " + couleur, text: libelle }), el("span", { class: "etiquette", text: e.mode || "—" }), el("time", { text: t ? quand(t.toISOString()) : e.heure || "" })),
+        el("p", { text: e.detail || e.titre || "" })));
+  }) : [el("p", { class: "vide", text: "Aucune décision à afficher." })]));
+  const cles = new Set(evenements.map((e) => [e.heure, e.symbole, e.action, e.detail].join("|")));
+  if (evenementsConnus && frais) {
+    for (const e of evenements) {
+      const k = [e.heure, e.symbole, e.action, e.detail].join("|");
+      if (evenementsConnus.has(k)) continue;
+      const [libelle, couleur, cat] = classer(e);
+      if (cat === "blocages" || cat === "execution") { toast(libelle + " · " + (e.symbole || ""), (e.detail || "").slice(0, 140), couleur, cat === "execution" ? "flamme" : "bouclier"); jouer(cat === "execution" ? "info" : "alerte"); }
+    }
+  }
+  if (frais) evenementsConnus = cles;
+}
+document.querySelector("[data-filtre-journal]").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-filtre]"); if (!b) return;
+  filtreJournal = b.dataset.filtre;
+  tous("[data-filtre]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  rendreJournal();
+});
+
+/* ================= Rendu : copy trading ================= */
+function texteSignal(p, ferme = false) {
+  const achat = p.sens === "achat";
+  if (ferme) return "🔥 BlazyBot · " + (achat ? "ACHAT" : "VENTE") + " " + p.symbole + " fermé\nEntrée " + prix(p.prix_entree) + " → sortie " + prix(p.prix_sortie) + " · " + signe(p.net$) + "\nSignal automatique, pas un conseil en investissement.";
+  return "🔥 BlazyBot · " + (achat ? "ACHAT" : "VENTE") + " " + p.symbole + "\nEntrée " + prix(p.prix) + " · Stop " + prix(p.stop) + " · Objectif " + prix(p.objectif) + (etat.tp_multiple ? " (" + fmt1.format(etat.tp_multiple) + "R)" : "") + "\nRisque " + fmt1.format(etat.risque_pct || 0) + " % du capital · " + periodeRobot() + "\nSignal automatique, pas un conseil en investissement.";
+}
+async function partager(texte) {
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "BlazyBot", text: texte }); return; }
+    await navigator.clipboard.writeText(texte);
+    toast("Copié", "Le texte est prêt à être collé dans WhatsApp, Telegram…", "vert", "copier");
+  } catch {
+    toast("Copie impossible", "Sélectionne et copie le texte manuellement.", "ambre", "copier");
+  }
+}
+function rendreCopy() {
+  const liste = trades(), s = statistiques(liste);
+  $("profil-periode").textContent = periodeRobot();
+  $("profil-net").textContent = signe(s.net); $("profil-net").className = "chiffre " + ton(s.net);
+  $("profil-reussite").textContent = fini(s.reussite) ? fmt1.format(s.reussite) + " %" : "—";
+  $("profil-pf").textContent = pfTexte(s.pf);
+  $("profil-nb").textContent = String(s.nb);
+  $("profil-risque").textContent = fini(etat.risque_pct) ? fmt1.format(etat.risque_pct) + " %" : "—";
+  $("profil-ratio").textContent = fini(etat.tp_multiple) ? "1:" + fmt1.format(etat.tp_multiple) : "—";
+  const ouverts = (compte()?.positions || []).map((p) => el("div", { class: "signal" },
+    el("div", {}, el("div", { class: "haut" }, el("span", { class: "etiquette feu", text: "EN COURS" }), el("span", { class: "etiquette " + (p.sens === "achat" ? "vert" : "rouge"), text: p.sens.toUpperCase() }), el("b", { text: p.symbole })),
+      el("p", { class: "chiffre", text: "Entrée " + prix(p.prix) + " · Stop " + prix(p.stop) + " · Objectif " + prix(p.objectif) })),
+    el("button", { class: "bouton petit", type: "button", onclick: () => partager(texteSignal(p)) }, icone("partage"), "Partager")));
+  const fermes = liste.slice(-6).reverse().map((t) => el("div", { class: "signal" },
+    el("div", {}, el("div", { class: "haut" }, el("span", { class: "etiquette " + (t.net$ >= 0 ? "vert" : "rouge"), text: signe(t.net$) }), el("span", { class: "etiquette", text: t.sens.toUpperCase() }), el("b", { text: t.symbole })),
+      el("p", { class: "chiffre", text: prix(t.prix_entree) + " → " + prix(t.prix_sortie) + (depuisEpoch(t.fermeture) ? " · " + quand(depuisEpoch(t.fermeture).toISOString()) : "") })),
+    el("button", { class: "bouton petit", type: "button", onclick: () => partager(texteSignal(t, true)) }, icone("partage"), "Partager")));
+  $("signaux").replaceChildren(...(ouverts.length || fermes.length ? [...ouverts, ...fermes] : [el("p", { class: "vide", text: "Les signaux apparaîtront ici dès le premier trade." })]));
+}
+function resumeTexte() {
+  const s = statistiques(trades());
+  return "🔥 BlazyBot — bilan 30 jours\nRésultat : " + signe(s.net) + " · " + s.nb + " trades · " + (fini(s.reussite) ? fmt1.format(s.reussite) + " % gagnants" : "—") + " · facteur de profit " + pfTexte(s.pf) +
+    "\nStratégie automatique " + periodeRobot() + " · risque " + fmt1.format(etat.risque_pct || 0) + " % par trade · ratio 1:" + fmt1.format(etat.tp_multiple || 0) +
+    "\nLes performances passées ne préjugent pas des performances futures.";
+}
+$("bouton-resume").addEventListener("click", () => partager(resumeTexte()));
+$("bouton-csv").addEventListener("click", () => {
+  const lignes = [["fermeture_utc", "marche", "sens", "lots", "entree", "sortie", "resultat_usd"]].concat(trades().map((t) => [depuisEpoch(t.fermeture)?.toISOString() || "", t.symbole, t.sens, t.volume, t.prix_entree, t.prix_sortie, t.net$.toFixed(2)]));
+  const blob = new Blob([lignes.map((l) => l.join(";")).join("\n")], { type: "text/csv" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: "blazybot-historique.csv" });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$("bouton-carte").addEventListener("click", () => {
+  const s = statistiques(trades());
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1080;
+  const ctx = c.getContext("2d");
+  const fond = ctx.createLinearGradient(0, 0, 1080, 1080); fond.addColorStop(0, "#14090a"); fond.addColorStop(.55, "#0c111b"); fond.addColorStop(1, "#090c12");
+  ctx.fillStyle = fond; ctx.fillRect(0, 0, 1080, 1080);
+  const halo = ctx.createRadialGradient(880, 160, 20, 880, 160, 520); halo.addColorStop(0, "rgba(255,106,43,.35)"); halo.addColorStop(1, "rgba(255,106,43,0)");
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, 1080, 1080);
+  const feu = ctx.createLinearGradient(0, 0, 1080, 0); feu.addColorStop(0, "#ffb02e"); feu.addColorStop(.5, "#ff6a2b"); feu.addColorStop(1, "#ff3d6e");
+  ctx.fillStyle = feu; ctx.font = "800 92px Segoe UI, system-ui, sans-serif"; ctx.fillText("BlazyBot", 80, 170);
+  ctx.fillStyle = "#a3aec3"; ctx.font = "500 34px Segoe UI, system-ui, sans-serif"; ctx.fillText("Bilan des 30 derniers jours · " + periodeRobot(), 80, 230);
+  ctx.fillStyle = s.net >= 0 ? "#2ee6a6" : "#ff5c7a"; ctx.font = "800 150px Segoe UI, system-ui, sans-serif"; ctx.fillText(signe(s.net), 80, 420);
+  const blocs = [["Trades", String(s.nb)], ["Gagnants", fini(s.reussite) ? fmt1.format(s.reussite) + " %" : "—"], ["Facteur de profit", pfTexte(s.pf)], ["Ratio visé", "1:" + fmt1.format(etat.tp_multiple || 0)]];
+  blocs.forEach(([t, v], i) => {
+    const x = 80 + (i % 2) * 470, y = 490 + Math.floor(i / 2) * 170;
+    ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.beginPath(); ctx.roundRect(x, y, 440, 140, 28); ctx.fill();
+    ctx.fillStyle = "#6f7b93"; ctx.font = "500 28px Segoe UI, system-ui, sans-serif"; ctx.fillText(t, x + 32, y + 50);
+    ctx.fillStyle = "#eef2f8"; ctx.font = "800 54px Segoe UI, system-ui, sans-serif"; ctx.fillText(v, x + 32, y + 112);
+  });
+  const pts = [0]; trades().forEach((t) => pts.push(pts.at(-1) + t.net$));
+  if (pts.length > 2) {
+    const mi = Math.min(...pts), ma = Math.max(...pts), e = ma - mi || 1;
+    ctx.beginPath(); pts.forEach((v, i) => { const x = 80 + i * 920 / (pts.length - 1), y = 960 - (v - mi) / e * 110; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.strokeStyle = feu; ctx.lineWidth = 7; ctx.lineJoin = "round"; ctx.stroke();
+  }
+  ctx.fillStyle = "#6f7b93"; ctx.font = "400 22px Segoe UI, system-ui, sans-serif";
+  ctx.fillText("Performances passées ≠ performances futures. Pas un conseil en investissement.", 80, 1040);
+  c.toBlob((blob) => {
+    if (!blob) return;
+    const a = el("a", { href: URL.createObjectURL(blob), download: "blazybot-performance.png" });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast("Carte téléchargée", "Partage-la sur tes réseaux avec le lien de ta stratégie HFM.", "vert", "image");
+  });
+});
+
+/* ================= Rendu : contexte et réglages ================= */
+function rendreContexte() {
   const cal = etat.calendrier;
   const etats = { ok: "Calendrier MT5 à jour", ancien: "Calendrier pas mis à jour depuis plus de 2 h", absent: "Calendrier absent : installe l’expert CalendrierNkap dans MT5" };
-  $("etat-calendrier").textContent = cal ? (etats[cal.etat] || "Calendrier économique MT5")
-    + (cal.minutes > 0 ? " · pas d’entrée " + format.format(cal.minutes).replace(",00", "") + " min avant et après" : " · filtre désactivé") : "Calendrier économique MT5";
+  $("etat-calendrier").textContent = cal ? (etats[cal.etat] || "Calendrier MT5") + (cal.minutes > 0 ? " · pas d’entrée " + Math.round(cal.minutes) + " min avant et après" : " · filtre désactivé") : "Calendrier économique MT5";
   const annonces = cal?.annonces || [];
-  if (!annonces.length) {
-    $("annonces").replaceChildren(noeud("p", cal?.etat === "ok" ? "Aucune annonce forte dans les 24 prochaines heures." : "Aucune donnée de calendrier.", "vide"));
-  } else {
-    const table = noeud("table", "", "chiffres");
-    const titres = table.createTHead().insertRow();
-    ["Heure (Douala)", "Devise", "Annonce", "Entrées bloquées"].forEach((t) => titres.append(noeud("th", t)));
-    const corps = table.createTBody();
-    const maintenant = Date.now();
-    for (const a of annonces) {
-      const ligne = corps.insertRow();
-      const actif = Date.parse(a.debut_blocage) <= maintenant && maintenant <= Date.parse(a.fin_blocage);
-      [heureDouala(a.utc), a.devise, a.titre, temps.format(new Date(a.debut_blocage)).slice(0, 5) + "–" + temps.format(new Date(a.fin_blocage)).slice(0, 5)]
-        .forEach((v, i) => { const c = ligne.insertCell(); c.textContent = v; if (i === 3 && actif) c.className = "negatif"; });
-    }
-    $("annonces").replaceChildren(table);
-  }
+  const maintenant = Date.now();
+  $("annonces").replaceChildren(annonces.length ? el("table", { class: "tableau chiffre" },
+    el("thead", {}, el("tr", {}, ...["Heure", "Devise", "Annonce", "Entrées bloquées"].map((t) => el("th", { text: t })))),
+    el("tbody", {}, ...annonces.map((a) => { const actif = Date.parse(a.debut_blocage) <= maintenant && maintenant <= Date.parse(a.fin_blocage); return el("tr", {},
+      el("td", { text: quand(a.utc) }), el("td", {}, el("span", { class: "etiquette bleu", text: a.devise })), el("td", { style: "white-space:normal", text: a.titre }),
+      el("td", { class: actif ? "negatif" : "", text: fmtHeure.format(new Date(a.debut_blocage)) + "–" + fmtHeure.format(new Date(a.fin_blocage)) })); })))
+    : el("p", { class: "vide", text: cal?.etat === "ok" ? "Aucune annonce forte dans les 24 prochaines heures." : "Aucune donnée de calendrier." }));
   const actus = etat.actus;
-  const bloc = $("actus");
-  if (!actus) {
-    bloc.replaceChildren(noeud("p", "Lecture des actualités inactive : il faut CLAUDE_ACTIF=oui et une clé ANTHROPIC_API_KEY dans .env."));
-  } else if (actus.statut !== "disponible") {
-    bloc.replaceChildren(noeud("p", "Actualités indisponibles · " + (actus.erreur || "nouvel essai au prochain créneau")));
-  } else {
-    const contenu = [noeud("p", heureDouala(actus.creneau) + " · " + actus.resume)];
-    if (actus.marches?.length) {
-      const liste = noeud("ul");
-      liste.append(...actus.marches.map((m) => {
-        const li = noeud("li", "");
-        const biais = noeud("strong", m.marche + " " + m.biais, m.biais === "haussier" ? "positif" : m.biais === "baissier" ? "negatif" : "");
-        li.append(biais, document.createTextNode(" · " + m.raison));
-        return li;
-      }));
-      contenu.push(liste);
-    }
-    if (actus.prudence?.length) {
-      const liste = noeud("ul");
-      liste.append(...actus.prudence.map((p) => noeud("li", "Prudence : " + p)));
-      contenu.push(liste);
-    }
-    bloc.replaceChildren(...contenu);
-  }
-}
-
-function montrerMarches() {
-  const marches = etat.marches || [];
-  const actif = marcheActif();
-  marcheChoisi = actif ? cleMarche(actif) : "";
-  $("nombre-marches").textContent = marches.length ? marches.length + " instruments · Dernier bid MT5" : "Marchés MT5";
-  const signature = JSON.stringify([marcheChoisi, marches.map((m) => [cleMarche(m), m.bid, m.statut])]);
-  if (signature === signatureMarches) return;
-  signatureMarches = signature;
-  const conteneur = $("liste-marches");
-  const focus = conteneur.contains(document.activeElement) ? document.activeElement.dataset.marche : null;
-  conteneur.replaceChildren(...(marches.length ? marches.map((m) => {
-    const cle = cleMarche(m);
-    const bouton = noeud("button", "", "marche");
-    bouton.type = "button";
-    bouton.dataset.marche = cle;
-    bouton.setAttribute("aria-pressed", String(cle === marcheChoisi));
-    const label = noeud("span");
-    label.append(noeud("strong", m.symbole || m.marche), noeud("small", m.courtier || ""));
-    const dernier = m.bougies?.at(-1);
-    const montant = noeud("span", prix(m.bid ?? dernier?.[4]), "chiffres");
-    if (!Number.isFinite(m.bid) && dernier) montant.append(noeud("small", "Clôture"));
-    const signal = noeud("span", m.statut === "achat" ? "Achat" : m.statut === "vente" ? "Vente" : m.statut || "—", "signal");
-    signal.dataset.ton = signes[m.statut] || "";
-    bouton.append(label, montant, signal);
-    bouton.addEventListener("click", () => {
-      marcheChoisi = cle;
-      pointeur = null;
-      montrerMarches();
-      montrerCompte();
-      dessiner();
-    });
-    return bouton;
-  }) : [noeud("p", "En attente des symboles MT5.", "vide")]));
-  if (focus) [...conteneur.querySelectorAll("button")].find((b) => b.dataset.marche === focus)?.focus();
-}
-
-function classification(e) {
-  const resultat = (e.resultat || "").toLowerCase();
-  const action = (e.action || "").toLowerCase();
-  if ((action === "entrée" || action === "sortie") && resultat === "ok") {
-    return [action === "entrée" ? "Entrée exécutée" : "Sortie exécutée", "positif", "execution"];
-  }
-  if (e.mode === "TEST" && (action === "entrée" || action === "sortie") && resultat === "non envoyé") {
-    return ["Simulation · non envoyé", "", "test"];
-  }
-  if (action === "veto" || e.type === "veto") return ["Veto Claude", "attention", "blocages"];
-  if (action === "refus taille") return ["Risque hors limite", "attention", "blocages"];
-  if (action === "objectif") return ["Arrêt objectif", "attention", "blocages"];
-  if (action === "annonce") return ["Reporté : annonce", "attention", "blocages"];
-  if (action === "exposition") return ["Refusé : même pari", "attention", "blocages"];
-  if (resultat === "non envoyé") return ["Ordre non envoyé", "negatif", "blocages"];
-  return [action || "Décision", "", e.mode === "TEST" ? "test" : "info"];
-}
-
-function montrerJournal() {
-  const filtre = $("filtre").value;
-  const evenements = etat.evenements || [];
-  const signature = JSON.stringify([filtre, evenements]);
-  if (signature === signatureJournal) return;
-  signatureJournal = signature;
-  const journal = $("journal");
-  const ouverts = new Set([...journal.querySelectorAll("details[open]")].map((x) => x.dataset.cle));
-  const lignes = evenements.map((e, i) => [e, i, classification(e)]).filter(([e, , categorie]) =>
-    filtre === "all" || (filtre === "test" ? e.mode === "TEST" : categorie[2] === filtre));
-  if (!lignes.length) {
-    journal.replaceChildren(noeud("p", filtre === "execution" ? "Aucune exécution dans le journal récent." : "Aucune décision à afficher.", "vide"));
-    return;
-  }
-  journal.replaceChildren(...lignes.map(([e, i, [libelle, ton]]) => {
-    const details = noeud("details");
-    details.dataset.cle = [e.heure, e.titre, e.detail, i].join("|");
-    details.open = ouverts.has(details.dataset.cle);
-    const resume = noeud("summary");
-    const instant = typeof e.heure === "string" && e.heure
-      ? new Date(e.heure.includes("T") ? e.heure : e.heure.replace(" ", "T") + ":00Z") : null;
-    const heure = instant && Number.isFinite(instant.valueOf())
-      ? dateCourte.format(instant) + " " + temps.format(instant).slice(0, 5) : e.heure || "—";
-    const horodatage = noeud("time", heure);
-    horodatage.title = "Heure de Douala";
-    const marche = noeud("strong", e.symbole || e.courtier || "—");
-    const statut = noeud("span", libelle, "pastille");
-    statut.dataset.ton = ton;
-    resume.append(horodatage, marche, statut, noeud("span", e.mode || "—", "type-mode"));
-    details.append(resume, noeud("p", [e.courtier, e.detail || e.titre].filter(Boolean).join(" · "), "detail"));
-    return details;
-  }));
-}
-
-function libelleBougie(texte) {
-  // "AAAA-MM-JJ" (D1) ou "AAAA-MM-JJ HH:MM" (H4, H1), heure du courtier.
-  const [jour, heure] = String(texte).split(" ");
-  const date = jour.slice(5).split("-").reverse().join("/");
-  return heure && periodeActive() !== "D1" ? date + " " + heure.slice(0, 2) + "h" : date;
-}
-
-function dessiner() {
-  const m = marcheActif();
-  const canvas = $("cours");
-  const ctx = canvas.getContext("2d");
-  const ratio = window.devicePixelRatio || 1;
-  const { width, height } = canvas.getBoundingClientRect();
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
-  ctx.scale(ratio, ratio);
-  const bougies = (m?.bougies || []).slice(-periode);
-  $("symbole").textContent = m ? (m.symbole || m.marche) + " · " + periodeActive() : "Graphique " + periodeActive();
-  const tick = Number.isFinite(m?.bid) && Number.isFinite(m?.ask)
-    ? "Bid " + prix(m.bid) + "  /  Ask " + prix(m.ask) : "";
-  const heureTick = Number.isFinite(m?.tick_utc) && m.tick_utc > 0
-    ? " Dernier tick " + dateCourte.format(new Date(m.tick_utc * 1000)) + " "
-      + temps.format(new Date(m.tick_utc * 1000)) : "";
-  $("detail-cours").textContent = tick ? tick + " ·" + (heureTick || " cotation MT5") : "Bougies " + periodeActive() + " clôturées";
-  $("vide-cours").hidden = bougies.length > 0;
-  $("vide-cours").textContent = m ? "Aucune bougie reçue pour cet instrument." : "Les cours s’afficheront après le premier relevé MT5.";
-  $("lecture-cours").textContent = "";
-  graphique = null;
-  if (!bougies.length || width < 120) return;
-
-  const gauche = 16, haut = 16, droite = width - 70, bas = height - 31;
-  const cols = Math.max(1, bougies.length);
-  const pas = (droite - gauche) / cols;
-  const largeurBougie = Math.max(1, Math.min(11, pas * .55));
-  ctx.textAlign = "left";
-  const maxi = Math.max(...bougies.map((b) => b[2]));
-  const mini = Math.min(...bougies.map((b) => b[3]));
-  const marge = (maxi - mini) * .09 || maxi * .005;
-  const maximum = maxi + marge, minimum = mini - marge;
-  const y = (v) => haut + (maximum - v) * (bas - haut) / (maximum - minimum);
-  const x = (i) => gauche + (i + .5) * pas;
-  graphique = { gauche, pas, nombre: cols };
-
-  ctx.font = "11px Segoe UI, sans-serif";
-  ctx.textBaseline = "middle";
-  for (let i = 0; i <= 5; i++) {
-    const niveau = haut + (bas - haut) * i / 5;
-    ctx.strokeStyle = "#28323b";
-    ctx.beginPath(); ctx.moveTo(gauche, niveau); ctx.lineTo(droite, niveau); ctx.stroke();
-    ctx.fillStyle = "#a8b4bf";
-    ctx.fillText(prix(maximum - (maximum - minimum) * i / 5), droite + 8, niveau);
-  }
-  const actifs = Math.min(width < 440 ? 3 : 6, cols);
-  for (let j = 0; j < actifs; j++) {
-    const i = Math.round(j * (cols - 1) / Math.max(1, actifs - 1));
-    const label = libelleBougie(bougies[i][0]);
-    ctx.fillText(label, Math.max(gauche, x(i) - 14), bas + 16);
-  }
-  bougies.forEach(([date, ouverture, hautCours, basCours, cloture], i) => {
-    const couleur = cloture >= ouverture ? "#68d3a4" : "#ef8980";
-    ctx.strokeStyle = couleur;
-    ctx.fillStyle = couleur;
-    ctx.beginPath(); ctx.moveTo(x(i), y(hautCours)); ctx.lineTo(x(i), y(basCours)); ctx.stroke();
-    ctx.fillRect(x(i) - largeurBougie / 2, Math.min(y(ouverture), y(cloture)),
-      largeurBougie, Math.max(1, Math.abs(y(ouverture) - y(cloture))));
-  });
-  const indice = pointeur == null ? cols - 1 : Math.min(cols - 1, pointeur);
-  if (pointeur != null) {
-    ctx.strokeStyle = "#a8b4bf";
-    ctx.setLineDash([3, 4]);
-    ctx.beginPath(); ctx.moveTo(x(indice), haut); ctx.lineTo(x(indice), bas); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  const [date, ouverture, hautCours, basCours, cloture] = bougies[indice];
-  $("lecture-cours").textContent = date + " · O " + prix(ouverture) + " · H " + prix(hautCours)
-    + " · B " + prix(basCours) + " · C " + prix(cloture);
-}
-
-$("cours").addEventListener("pointermove", (e) => {
-  if (!graphique) return;
-  const indice = Math.floor((e.offsetX - graphique.gauche) / graphique.pas);
-  const nouveau = indice >= 0 && indice < graphique.nombre ? indice : null;
-  if (nouveau !== pointeur) { pointeur = nouveau; dessiner(); }
-});
-$("cours").addEventListener("pointerleave", () => { pointeur = null; dessiner(); });
-new ResizeObserver(dessiner).observe($("cours"));
-for (const bouton of document.querySelectorAll("[data-periode]")) {
-  bouton.addEventListener("click", () => {
-    periode = Number(bouton.dataset.periode);
-    pointeur = null;
-    document.querySelectorAll("[data-periode]").forEach((b) => b.setAttribute("aria-pressed", String(b === bouton)));
-    dessiner();
-  });
-}
-$("filtre").addEventListener("change", montrerJournal);
-
-function afficher(frais) {
-  const connectes = Object.values(etat.courtiers || {}).some((c) => c.connecte);
-  $("voyant").dataset.etat = frais && connectes ? "ok" : "off";
-  $("connexion").textContent = frais ? connectes ? "MT5 connecté" : "MT5 en attente" : "Relevé indisponible";
-  const reel = frais && etat.mode === "ORDRES" && etat.compte_reel && etat.ordres_autorises;
-  $("mode").textContent = !frais ? "État non confirmé" : reel ? "Ordres réels activés"
-    : etat.mode === "ORDRES" ? etat.ordres_autorises ? "Démo" : "Envoi indisponible" : "Observation";
-  $("mode").dataset.ton = reel ? "negatif" : frais ? "" : "attention";
-  $("fenetre").textContent = frais && typeof etat.entrees_ouvertes === "boolean"
-    ? "Entrées " + (etat.entrees_ouvertes ? "ouvertes" : "fermées") + " · " + etat.heure_entree + "–" + etat.heure_limite
-    : "";
-  $("veto").textContent = frais ? "Claude : " + (etat.revue_claude_active ? "revue consultative" : "revue inactive") : "";
+  if (!actus) $("actus").replaceChildren(el("p", { class: "vide", text: "Inactif : mets CLAUDE_ACTIF=oui et ANTHROPIC_API_KEY dans .env." }));
+  else if (actus.statut !== "disponible") $("actus").replaceChildren(el("p", { class: "vide", text: "Actualités indisponibles · " + (actus.erreur || "nouvel essai bientôt") }));
+  else $("actus").replaceChildren(el("p", { text: quand(actus.creneau) + " · " + actus.resume }),
+    el("div", { class: "signaux", style: "margin-top:12px" }, ...(actus.marches || []).map((m) => el("div", { class: "signal" },
+      el("div", {}, el("div", { class: "haut" }, el("b", { text: m.marche }), el("span", { class: "etiquette " + (m.biais === "haussier" ? "vert" : m.biais === "baissier" ? "rouge" : ""), text: m.biais })), el("p", { text: m.raison }))))),
+    ...(actus.prudence || []).map((p) => el("p", { class: "avertissement", style: "margin-top:10px", text: "Prudence : " + p })));
   const revue = etat.revue_claude;
-  const blocRevue = $("contenu-revue");
-  const lignesRevue = [];
+  const r = [];
   if (revue?.statut === "disponible") {
-    lignesRevue.push(noeud("p", revue.jour + " · " + revue.resume));
-    for (const [titre, elements] of [["Propositions", revue.propositions], ["Alertes", revue.alertes]]) {
-      if (!elements?.length) continue;
-      const liste = noeud("ul");
-      liste.append(...elements.map((texte) => noeud("li", texte)));
-      lignesRevue.push(noeud("h3", titre), liste);
-    }
-  } else {
-    lignesRevue.push(noeud("p", revue?.statut === "indisponible"
-      ? "Revue indisponible · " + revue.erreur : revue?.statut === "en cours"
-      ? "Revue en cours…" : "En attente d’une revue des résultats."));
-  }
-  blocRevue.replaceChildren(...lignesRevue);
-  $("maj").textContent = etat.maj ? "Dernier relevé " + temps.format(new Date(etat.maj)) + " · Douala" : "";
-  montrerMarches();
-  montrerCompte();
-  montrerCompagnon(frais);
-  montrerContexte();
-  if (!jeton) $("aide-mode").hidden = !frais || Boolean(etat.choix_mode);
-  montrerJournal();
-  dessiner();
-  $("fantome").hidden = !Array.isArray(etat.fantome);
-  $("observations").replaceChildren(...(etat.fantome || []).map((o) =>
-    noeud("p", [o.marche, o.version, o.signal || "Aucun signal", o.module].filter(Boolean).join(" · "), "vide")
-  ));
-  if (!frais && etat.maj) $("contexte").textContent += " · Données du dernier relevé";
+    r.push(el("p", { text: revue.jour + " · " + revue.resume }));
+    for (const [t, l] of [["Propositions", revue.propositions], ["Alertes", revue.alertes]]) if (l?.length) r.push(el("h3", { style: "font-size:13px;margin-top:12px", text: t }), el("ul", {}, ...l.map((x) => el("li", { class: "attenue", text: x }))));
+  } else r.push(el("p", { class: "vide", text: revue?.statut === "indisponible" ? "Revue indisponible · " + revue.erreur : revue?.statut === "en cours" ? "Revue en cours…" : "En attente d’une revue des résultats." }));
+  $("revue").replaceChildren(...r);
+  $("carte-fantome").hidden = !Array.isArray(etat.fantome);
+  $("fantome").replaceChildren(...(etat.fantome || []).map((o) => el("p", { class: "attenue", text: [o.marche, o.version, o.signal || "Aucun signal", o.module].filter(Boolean).join(" · ") })));
+}
+function rendreReglages() {
+  const p = [["Unité de temps", periodeRobot()], ["Risque par trade", fini(etat.risque_pct) ? fmt1.format(etat.risque_pct) + " %" : "—"], ["Ratio visé", fini(etat.tp_multiple) ? "1:" + fmt1.format(etat.tp_multiple) : "—"],
+    ["Fenêtre d’entrée", etat.heure_entree ? etat.heure_entree + "–" + etat.heure_limite : "—"], ["Filtre annonces", fini(etat.calendrier?.minutes) ? Math.round(etat.calendrier.minutes) + " min" : "—"], ["Mode", etat.mode === "ORDRES" ? "Ordres" : "Observation"]];
+  $("parametres").replaceChildren(...p.map(([t, v]) => el("div", {}, el("span", { text: t }), el("b", { text: v }))));
 }
 
-async function rafraichir() {
-  try {
-    const reponse = await fetch("/api/etat", { cache: "no-store" });
-    if (!reponse.ok) throw new Error();
-    etat = await reponse.json();
-    const date = Date.parse(etat.maj);
-    afficher(Number.isFinite(date) && Date.now() - date < 45000);
-  } catch {
-    afficher(false);
-  }
+/* ================= Mode et objectif ================= */
+const NOMS_MODE = { TEST: "Observation", DEMO: "Démo", REEL: "Réel" };
+function rendreMode() {
+  const reel = frais && etat.mode === "ORDRES" && etat.compte_reel && etat.ordres_autorises;
+  const et = $("mode-etiquette");
+  et.textContent = !frais ? "État non confirmé" : reel ? "Ordres réels activés" : etat.mode === "ORDRES" ? (etat.ordres_autorises ? "Ordres démo" : "Envoi indisponible") : "Observation";
+  et.className = "etiquette " + (!frais ? "ambre" : reel ? "rouge" : etat.mode === "ORDRES" ? "vert" : "bleu");
+  $("aide-mode").hidden = !!pilotage || !frais;
 }
-
 async function lirePilotage() {
   try {
-    const reponse = await fetch("/api/pilotage", { cache: "no-store" });
-    if (!reponse.ok) throw new Error();
-    const p = await reponse.json();
-    jeton = p.jeton;
+    const r = await fetch("/api/pilotage", { cache: "no-store" });
+    if (!r.ok) throw new Error();
+    pilotage = await r.json();
     $("pilotage").hidden = false;
-    $("aide-mode").hidden = true;
-    document.querySelectorAll("[data-mode]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b.dataset.mode === p.applique))
-    );
-    if (p.demande !== p.applique) $("message-pilotage").textContent = "Passage en " + etatsMode[p.demande] + " en attente.";
-    return p;
-  } catch {
-    jeton = null;
-    $("pilotage").hidden = true;
-    $("aide-mode").hidden = !etat.maj;
-    return null;
-  }
+    tous("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === pilotage.applique)));
+    if (pilotage.demande !== pilotage.applique) $("message-pilotage").textContent = "Passage en " + NOMS_MODE[pilotage.demande] + " au prochain passage.";
+  } catch { pilotage = null; $("pilotage").hidden = true; }
+  rendreMode();
 }
-
-for (const bouton of document.querySelectorAll("[data-mode]")) {
-  bouton.addEventListener("click", async () => {
-    const p = await lirePilotage();
-    if (!p) return;
-    const mode = bouton.dataset.mode;
-    if (mode === p.applique && mode === p.demande) {
-      $("message-pilotage").textContent = "Mode " + etatsMode[mode] + " déjà appliqué.";
-      return;
-    }
-    const confirmerReel = mode === "REEL" && p.reel_disponible &&
-      window.confirm("Passer Nkap en réel sur HFM ? Le robot pourra engager ton argent.");
-    if (mode === "REEL" && p.reel_disponible && !confirmerReel) return;
-    const boutons = [...document.querySelectorAll("[data-mode]")];
-    boutons.forEach((b) => { b.disabled = true; });
-    try {
-      const reponse = await fetch("/api/pilotage", {
-        method: "POST", headers: { "Content-Type": "application/json", "X-Nkap-Token": jeton },
-        body: JSON.stringify({ mode, confirmer_reel: confirmerReel })
-      });
-      const choix = await reponse.json();
-      $("message-pilotage").textContent = choix.message;
-      await lirePilotage();
-    } catch {
-      $("message-pilotage").textContent = "Le service local ne répond pas.";
-    } finally {
-      boutons.forEach((b) => { b.disabled = false; });
-    }
-  });
-}
-
-async function lireReglages() {
+$("pilotage").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-mode]"); if (!b) return;
+  await lirePilotage(); if (!pilotage) return;
+  const mode = b.dataset.mode;
+  if (mode === pilotage.applique && mode === pilotage.demande) { $("message-pilotage").textContent = "Mode " + NOMS_MODE[mode] + " déjà actif."; return; }
+  const confirmer = mode === "REEL" && pilotage.reel_disponible && confirm("Passer BlazyBot en réel sur HFM ? Le robot pourra engager ton argent.");
+  if (mode === "REEL" && pilotage.reel_disponible && !confirmer) return;
+  tous("[data-mode]").forEach((x) => { x.disabled = true; });
   try {
-    const reponse = await fetch("/api/reglages", { cache: "no-store" });
-    if (!reponse.ok) throw new Error();
-    const r = await reponse.json();
-    jetonReglages = r.jeton;
-    $("form-objectif").hidden = !r.objectif_modifiable;
-  } catch {
-    jetonReglages = null;
-    $("form-objectif").hidden = true;
-  }
+    const r = await fetch("/api/pilotage", { method: "POST", headers: { "Content-Type": "application/json", "X-Nkap-Token": pilotage.jeton }, body: JSON.stringify({ mode, confirmer_reel: confirmer }) });
+    const j = await r.json(); $("message-pilotage").textContent = j.message; toast("Mode", j.message, r.ok ? "vert" : "ambre", "reglages");
+  } catch { $("message-pilotage").textContent = "Le service local ne répond pas."; }
+  finally { tous("[data-mode]").forEach((x) => { x.disabled = false; }); lirePilotage(); }
+});
+async function lireReglages() {
+  try { const r = await fetch("/api/reglages", { cache: "no-store" }); if (!r.ok) throw new Error(); const j = await r.json(); jetonReglages = j.jeton; $("form-objectif").hidden = !j.objectif_modifiable; }
+  catch { jetonReglages = null; $("form-objectif").hidden = true; $("message-objectif").textContent = "Réglage indisponible : relance automatique.py."; }
 }
-
-$("form-objectif").addEventListener("submit", async (evenement) => {
-  evenement.preventDefault();
+$("form-objectif").addEventListener("submit", async (e) => {
+  e.preventDefault();
   const cible = Number($("saisie-objectif").value);
-  if (!Number.isFinite(cible) || cible <= 0) {
-    $("message-objectif").textContent = "Saisis un montant positif en dollars.";
-    return;
-  }
+  if (!fini(cible) || cible <= 0) { $("message-objectif").textContent = "Saisis un montant positif en dollars."; return; }
   if (!jetonReglages) await lireReglages();
   try {
-    const reponse = await fetch("/api/objectif", {
-      method: "POST", headers: { "Content-Type": "application/json", "X-Nkap-Token": jetonReglages || "" },
-      body: JSON.stringify({ cible_usd: cible })
-    });
-    const resultat = await reponse.json();
-    $("message-objectif").textContent = resultat.message;
-    if (reponse.ok) $("saisie-objectif").value = "";
-  } catch {
-    $("message-objectif").textContent = "Le service local ne répond pas.";
-  }
+    const r = await fetch("/api/objectif", { method: "POST", headers: { "Content-Type": "application/json", "X-Nkap-Token": jetonReglages || "" }, body: JSON.stringify({ cible_usd: cible }) });
+    const j = await r.json(); $("message-objectif").textContent = j.message;
+    if (r.ok) { $("saisie-objectif").value = ""; toast("Nouvel objectif", j.message, "vert", "flamme"); }
+  } catch { $("message-objectif").textContent = "Le service local ne répond pas."; }
 });
 
-rafraichir();
-lirePilotage();
-lireReglages();
-setInterval(rafraichir, 4000);
-setInterval(lirePilotage, 4000);
-  </script>
+/* ================= Boucle ================= */
+function dessinerTout() {
+  dessinerChart("chart", "chart");
+  dessinerChart("chart2", "chart2");
+  const liste = trades(); const pts = []; let s = 0; for (const t of liste) { s += t.net$; pts.push(s); }
+  courbe($("courbe-trades"), pts); courbe($("courbe-profil"), pts);
+  const serie = enregistrerCapitalLecture();
+  sparkline($("spark-capital"), serie, couleurHex("--feu-2"));
+}
+function enregistrerCapitalLecture() { return memoire.lire("capital." + (compte()?.serveur || "") + "." + new Date().toISOString().slice(0, 10), []).map((x) => x[1]); }
+function afficher() {
+  const connecte = Object.values(etat.courtiers || {}).some((c) => c.connecte);
+  $("statut").dataset.etat = frais && connecte ? "ok" : "off";
+  $("statut-texte").textContent = frais ? (connecte ? "MT5 connecté" : "MT5 en attente") : etat.maj ? "Relevé interrompu" : "Connexion…";
+  rendreCompte(); rendreRobot(); rendreMode(); rendrePositions(); rendreMarches();
+  rendreTrades(); rendreJournal(); rendreCopy(); rendreContexte(); rendreReglages();
+  requestAnimationFrame(dessinerTout);
+}
+async function rafraichir() {
+  try {
+    const r = await fetch("/api/etat", { cache: "no-store" });
+    if (!r.ok) throw new Error();
+    etat = await r.json();
+    const d = Date.parse(etat.maj);
+    frais = fini(d) && Date.now() - d < 45000;
+  } catch { frais = false; }
+  afficher();
+}
+new ResizeObserver(() => requestAnimationFrame(dessinerTout)).observe(document.body);
+prefs.notif = prefs.notif && "Notification" in window && Notification.permission === "granted";
+$("bascule-notif").setAttribute("aria-checked", String(prefs.notif));
+appliquerTheme(); appliquerSon(); router();
+rafraichir(); lirePilotage(); lireReglages();
+setInterval(rafraichir, 3000);
+setInterval(lirePilotage, 6000);
+</script>
 </body>
 </html>

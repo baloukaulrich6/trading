@@ -39,7 +39,7 @@ Depuis PowerShell, lance `powershell -NoProfile -ExecutionPolicy Bypass -File .\
 
 La tâche lit le fichier `.env`. Pour le réel, active `HFM_ACTIF=oui`, `EXNESS_ACTIF=non`, `MODE=ORDRES` et `COMPTE_REEL_CONFIRME=oui`, puis redémarre la tâche après un changement. Avec `NKAP_CHOIX_MODE=oui`, ces réglages sélectionnent Réel dès le démarrage. Le mode par défaut sans confirmation reste Observation. Désactive `NKAP_FANTOME` pour l’exécution. Sans `HFM_MARCHES`, le robot surveille onze paires de devises, l’or, l’argent, les pétroles WTI et Brent, le bitcoin, l’ether et le bitcoin cash. Les noms HFM préfixés par `#` (`#BTCUSD`) sont reconnus. Si tu personnalises cette liste, inclus les symboles de base voulus, par exemple `XAUUSD,XAGUSD,USOIL,BTCUSD`. Le terminal doit proposer les symboles correspondants pour le compte actif. Quand la tâche tourne, utilise l'interface pour l'observer et évite de lancer `robot.py` en parallèle.
 
-Le tableau de trading Nkap est accessible à `http://127.0.0.1:8765` depuis le navigateur de la machine où tourne la tâche. Il affiche les cotations bid/ask, les bougies D1, les positions, le journal filtrable et les résultats du jour et de la semaine des opérations identifiées comme celles du robot par MT5. `Ouvrir_Trading.vbs` conserve le tableau Windows. Les nouvelles entrées automatiques sont possibles du lundi au vendredi, de 09 h à minuit par défaut, heure de Douala. Ajuste `HEURE_EXECUTION` et `HEURE_LIMITE` dans `.env` si nécessaire. Utilise `00:00` comme heure de fin pour minuit. Les règles de clôture continuent d'être évaluées hors de cette fenêtre.
+Le tableau de trading **BlazyBot** est accessible à `http://127.0.0.1:8765` depuis le navigateur de la machine où tourne la tâche. Il affiche les cotations bid/ask, les bougies D1, les positions, le journal filtrable et les résultats du jour et de la semaine des opérations identifiées comme celles du robot par MT5. `Ouvrir_Trading.vbs` conserve le tableau Windows. Les nouvelles entrées automatiques sont possibles du lundi au vendredi, de 09 h à minuit par défaut, heure de Douala. Ajuste `HEURE_EXECUTION` et `HEURE_LIMITE` dans `.env` si nécessaire. Utilise `00:00` comme heure de fin pour minuit. Les règles de clôture continuent d'être évaluées hors de cette fenêtre.
 
 Les rapports locaux sont conservés dans `rapports_automatiques`. Pour les recevoir sur Telegram, crée un bot avec @BotFather, mets son jeton dans `TELEGRAM_TOKEN` dans `.env`, envoie un message au bot et lance `python notifications.py` pour retrouver ton `TELEGRAM_CHAT_ID`. Relance la tâche après configuration. Les alertes couvrent les exécutions MT5 identifiées, avec un bilan le soir en semaine et le samedi à partir de 10 h, heure de Douala. Le rapport est calculé dans la devise du compte.
 
@@ -62,6 +62,19 @@ La machine doit rester allumée et connectée. Le suivi graphique `SuiviRobot` d
 Choisis une offre x64 permettant d'installer **Windows** et d'accéder en Bureau à distance. Vérifie auprès d'OVHcloud que l'offre choisie inclut ou permet une licence Windows compatible. Installe le terminal HFM MT5, Git, Python 3.11 et les dépendances sur le VPS. Clone dans un dossier local, par exemple `C:\Trading`, recrée `.venv`, configure ton `.env` localement et mets à jour `HFM_CHEMIN` avec le chemin du terminal sur le VPS.
 
 Avant de basculer le même compte, mets l'ancienne tâche en pause. Copie `automatique.sqlite3`, `etat.json` s'il existe et tes rapports locaux pendant l'arrêt pour conserver les passages déjà effectués, les alertes déjà envoyées et l'état de risque. Exécute d'abord `tester_api.py` puis la tâche en `MODE=TEST`. Déconnecte la fenêtre RDP sans fermer la session Windows, reconnecte-toi un peu plus tard et vérifie avec `Installer_Automatique.ps1 -Statut` que le rapport a avancé. Après un redémarrage du VPS, ouvre la session Windows pour relancer la tâche. Deux ou trois jours permettent de vérifier la continuité du service, les reconnexions et les alertes, même si aucun signal ne débouche sur un ordre.
+
+### Interface BlazyBot
+
+Le tableau compte six vues, accessibles par le menu (ou les onglets en bas sur téléphone) :
+
+- **Cockpit** : le robot BlazyBot réagit en direct (gain, perte, objectif atteint, MT5 muet) et donne ses conseils ; capital animé avec sa courbe du jour, trades en cours avec la position du prix entre le stop et l'objectif, anneau de l'objectif, graphique avec les niveaux d'entrée, de stop et d'objectif, liste de suivi avec mini-courbes.
+- **Trades** : statistiques des 30 derniers jours (réussite, facteur de profit, gains et pertes moyens, série en cours), courbe du résultat cumulé, historique filtrable et journal des décisions.
+- **Marchés** : grand graphique et tuiles de tous les marchés suivis.
+- **Copy trading** : profil public de la stratégie, carte de performance à télécharger, résumé à copier, export CSV, fil des signaux à partager (WhatsApp, Telegram…) et marche à suivre pour proposer la copie via le programme Copy Trading de HFM. BlazyBot n'exécute jamais d'ordre sur le compte d'une autre personne.
+- **Actualités** : annonces à fort impact, avis de Claude, revue des résultats.
+- **Réglages** : objectif de capital, sons, notifications du navigateur, thème clair, paramètres du robot.
+
+Les nouvelles entrées, sorties et blocages déclenchent une notification à l'écran et, si activés, un son et une notification du navigateur. Le nom affiché se change avec `NOM_MASCOTTE` dans `.env`.
 
 ### Protections contre les pertes en série
 
