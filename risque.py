@@ -3,6 +3,7 @@ import json
 import math
 import os
 import re
+from datetime import datetime
 
 import config as C
 
@@ -74,6 +75,23 @@ def conflit_exposition(positions, symbole: str, achat: bool, maximum: int) -> st
     return None
 
 
+def debut_protection(cle: str, maintenant: datetime) -> datetime:
+    """Moment où la protection de la journée a démarré pour ce compte.
+
+    Les résultats antérieurs ne comptent pas : au premier passage, ce moment est enregistré
+    dans etat.json et un éventuel blocage déjà posé ce jour-là est levé.
+    """
+    etat = _lire_etat()
+    compte = etat.setdefault(cle, {})
+    try:
+        return datetime.fromisoformat(compte["protection_depuis"])
+    except (KeyError, TypeError, ValueError):
+        compte["protection_depuis"] = maintenant.isoformat()
+        compte.pop("jour", None)
+        _ecrire_etat(etat)
+        return maintenant
+
+
 def protection_jour(cle: str, jour: str, resultat: float | None, capital: float) -> tuple[bool, str]:
     """Bloque les nouvelles entrées jusqu'au lendemain après une perte ou un gain rendu.
 
@@ -125,7 +143,7 @@ def arret_urgence(nom_courtier: str, capital: float) -> tuple[bool, str]:
     etat = _lire_etat()
     depart = etat.get(nom_courtier, {}).get("capital_depart")
     if depart is None:
-        etat[nom_courtier] = {"capital_depart": capital}
+        etat.setdefault(nom_courtier, {})["capital_depart"] = capital
         _ecrire_etat(etat)
         return False, f"capital de départ enregistré : {capital:.2f}"
 

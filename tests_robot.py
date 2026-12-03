@@ -425,6 +425,30 @@ def test_protections_du_robot():
     assert not faux.ENVOIS, "perte du jour : aucune nouvelle entrée"
     with open(C.FICHIER_ETAT, encoding="utf-8") as fichier:
         assert "perte du jour" in fichier.read()
+
+    # Une perte antérieure à la mise en place de la protection ne bloque pas.
+    import json
+    from datetime import UTC, datetime, timedelta
+
+    os.remove(C.FICHIER_ETAT)
+    periodes = []
+    S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
+    faux.ENVOIS.clear()
+    try:
+        robot.R.debut_protection("EXNESS", datetime.now(UTC) + timedelta(minutes=5))
+
+        def historique(debut, fin):
+            periodes.append(debut)
+            return [perte] if debut < datetime.now(UTC) else []
+
+        with patch.object(faux, "history_deals_get", side_effect=historique), patch.object(C, "MODE", "ORDRES"):
+            robot.traiter_courtier(C.COURTIERS[0])
+    finally:
+        S.signal_entree = S_original
+    assert faux.ENVOIS, "la perte d'avant la protection ne bloque pas"
+    assert periodes and periodes[0] > datetime.now(UTC), "résultat compté depuis la mise en place"
+    with open(C.FICHIER_ETAT, encoding="utf-8") as fichier:
+        assert json.load(fichier)["EXNESS"]["jour"]["verrou"] is None
     print("OK une position par devise et par sens, et protection de la journée")
 
 
