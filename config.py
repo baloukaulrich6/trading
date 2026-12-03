@@ -54,6 +54,14 @@ SEUIL_ARRET = 0.80           # arrêt des nouveaux trades si le capital tombe so
 TURTLES_ENTREE = 20          # cassure du plus haut / plus bas de 20 jours
 TURTLES_SORTIE = 10          # sortie sur le plus bas / plus haut de 10 jours
 ATR_PERIODE = 20             # N = ATR sur 20 jours
+# Une seule position du robot par devise et par sens (« dollar en hausse », « euro en baisse »…).
+EXPOSITION_MAX = int(_nombre("NKAP_EXPOSITION_MAX", 1, 1, 4))
+# Protection de la journée (heure de Douala) : plus de nouvelle entrée après une perte de
+# NKAP_PERTE_JOUR_PCT % du capital de début de journée, ou quand la journée a rendu
+# NKAP_GAINS_RENDUS_PCT % de son meilleur gain (protégé dès NKAP_GAIN_PROTEGE_PCT %). 0 désactive.
+PERTE_JOUR = _nombre("NKAP_PERTE_JOUR_PCT", 3, 0, 50) / 100
+GAINS_RENDUS = _nombre("NKAP_GAINS_RENDUS_PCT", 50, 0, 100) / 100
+GAIN_MIN_PROTEGE = _nombre("NKAP_GAIN_PROTEGE_PCT", 2, 0, 100) / 100
 # Pas de nouvelle entrée N minutes avant et après une annonce forte (0 désactive le filtre).
 ANNONCES_MINUTES = _nombre("NKAP_ANNONCES_MINUTES", 30, 0, 240)
 STOP_EN_N = _nombre("NKAP_STOP_ATR", 2.0, 0.5, 4.0)  # stop à 2N par défaut (NKAP_STOP_ATR)

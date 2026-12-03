@@ -2,6 +2,7 @@
 import json
 import math
 import os
+import re
 
 import config as C
 
@@ -40,6 +41,68 @@ def taille_position(capital: float, distance_stop: float, info, *,
         return 0.0, (f"position minimale trop risquée : {perte_mini:.2f} de perte possible "
                      f"pour {risque_max:.2f} autorisés")
     return volume, "ok"
+
+
+def paire(symbole: str) -> tuple[str, str | None]:
+    """Devise de base et devise de cotation : EURUSDc → (EUR, USD), #BTCUSD → (BTC, USD)."""
+    nom = symbole.lstrip("#")
+    if nom.endswith("c") and nom[:-1].isupper():
+        nom = nom[:-1]
+    lettres = re.sub(r"[^A-Z]", "", nom.upper())
+    if len(lettres) >= 6 and not lettres.endswith("OIL"):
+        return lettres[:3], lettres[3:6]
+    return lettres, None
+
+
+def expositions(symbole: str, achat: bool) -> set[tuple[str, str]]:
+    """Paris pris par une position : vendre EURUSD, c'est « EUR en baisse » et « USD en hausse »."""
+    base, cotation = paire(symbole)
+    paris = {(base, "hausse" if achat else "baisse")}
+    if cotation:
+        paris.add((cotation, "baisse" if achat else "hausse"))
+    return paris
+
+
+def conflit_exposition(positions, symbole: str, achat: bool, maximum: int) -> str | None:
+    """Motif de refus si la nouvelle position répète un pari déjà engagé `maximum` fois."""
+    ouvertes = [expositions(p.symbol, p.type == 0) for p in positions]
+    for devise, sens in sorted(expositions(symbole, achat)):
+        engagees = [p.symbol for p, paris in zip(positions, ouvertes, strict=True) if (devise, sens) in paris]
+        if len(engagees) >= maximum:
+            return (f"même pari déjà engagé : {devise} en {sens} via {', '.join(engagees)} "
+                    f"(au plus {maximum} position(s) par devise et par sens)")
+    return None
+
+
+def protection_jour(cle: str, jour: str, resultat: float | None, capital: float) -> tuple[bool, str]:
+    """Bloque les nouvelles entrées jusqu'au lendemain après une perte ou un gain rendu.
+
+    `resultat` = résultat réalisé du jour + latent des positions du robot. Le meilleur
+    résultat de la journée est conservé dans etat.json ; une fois déclenché, le blocage
+    tient jusqu'au jour suivant (heure de Douala).
+    """
+    if resultat is None or not math.isfinite(resultat):
+        return True, "résultat du jour indisponible : nouvelles entrées suspendues"
+    depart = capital - resultat
+    if not math.isfinite(depart) or depart <= 0:
+        return True, "capital de début de journée invalide : nouvelles entrées suspendues"
+    etat = _lire_etat()
+    compte = etat.setdefault(cle, {})
+    suivi = compte.get("jour") if isinstance(compte.get("jour"), dict) else None
+    if suivi is None or suivi.get("date") != jour:
+        suivi = {"date": jour, "pic": 0.0, "verrou": None}
+    suivi["pic"] = max(float(suivi.get("pic", 0.0)), resultat)
+    if suivi.get("verrou") is None:
+        if C.PERTE_JOUR > 0 and resultat <= -depart * C.PERTE_JOUR:
+            suivi["verrou"] = (f"perte du jour {resultat:.2f} (au moins {C.PERTE_JOUR:.0%} du capital) : "
+                               "plus de nouvelle entrée aujourd'hui")
+        elif (C.GAINS_RENDUS > 0 and suivi["pic"] > 0 and suivi["pic"] >= depart * C.GAIN_MIN_PROTEGE
+              and resultat <= suivi["pic"] * (1 - C.GAINS_RENDUS)):
+            suivi["verrou"] = (f"gains protégés : la journée est passée de +{suivi['pic']:.2f} à "
+                               f"{resultat:+.2f} ; plus de nouvelle entrée aujourd'hui")
+    compte["jour"] = suivi
+    _ecrire_etat(etat)
+    return (True, suivi["verrou"]) if suivi["verrou"] else (False, "ok")
 
 
 def _lire_etat() -> dict:

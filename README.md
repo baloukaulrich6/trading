@@ -63,6 +63,12 @@ Choisis une offre x64 permettant d'installer **Windows** et d'accéder en Bureau
 
 Avant de basculer le même compte, mets l'ancienne tâche en pause. Copie `automatique.sqlite3`, `etat.json` s'il existe et tes rapports locaux pendant l'arrêt pour conserver les passages déjà effectués, les alertes déjà envoyées et l'état de risque. Exécute d'abord `tester_api.py` puis la tâche en `MODE=TEST`. Déconnecte la fenêtre RDP sans fermer la session Windows, reconnecte-toi un peu plus tard et vérifie avec `Installer_Automatique.ps1 -Statut` que le rapport a avancé. Après un redémarrage du VPS, ouvre la session Windows pour relancer la tâche. Deux ou trois jours permettent de vérifier la continuité du service, les reconnexions et les alertes, même si aucun signal ne débouche sur un ordre.
 
+### Protections contre les pertes en série
+
+Le robot n'ouvre qu'une position par devise et par sens (`NKAP_EXPOSITION_MAX=1`). Vendre EURUSD revient à parier sur « euro en baisse » et « dollar en hausse » : tant que cette position est ouverte, une vente de GBPUSD ou un achat de USDCHF, qui répètent « dollar en hausse », sont refusés et notés « Refusé : même pari » dans le journal.
+
+La journée est aussi protégée, en heure de Douala. Après une perte de 3 % du capital de début de journée (`NKAP_PERTE_JOUR_PCT`), ou quand la journée a rendu la moitié de son meilleur gain (`NKAP_GAINS_RENDUS_PCT`, dès que ce gain atteint 2 % : `NKAP_GAIN_PROTEGE_PCT`), plus aucune nouvelle entrée n'est ouverte jusqu'au lendemain. Les stops, objectifs et sorties des positions ouvertes continuent de s'appliquer. Le compagnon du tableau affiche le motif.
+
 ### Éviter les annonces économiques et lire l'actualité
 
 Le module Python de MT5 n'accède ni à l'onglet Nouvelles ni au calendrier. Copie `CalendrierNkap.mq5` dans `MQL5\Experts` (Fichier → Ouvrir le dossier des données), compile-le avec **F7** dans MetaEditor, puis glisse **CalendrierNkap** sur n'importe quel graphique. Cet expert n'envoie aucun ordre : il exporte toutes les 5 minutes les annonces de la semaine dans le dossier commun de MT5. Le robot n'ouvre alors pas de nouvelle position `NKAP_ANNONCES_MINUTES` minutes (30 par défaut) avant et après une annonce à fort impact sur une devise du symbole. Les positions ouvertes gardent leur stop et leur objectif. Le tableau liste les annonces des 24 prochaines heures.

@@ -1,6 +1,7 @@
 """Connexion à un terminal MetaTrader 5 (Exness ou HFM) : données, positions et ordres."""
 import logging
 import os
+from datetime import datetime, timedelta, timezone
 from math import ceil, floor, isfinite
 from time import sleep
 
@@ -8,6 +9,7 @@ import MetaTrader5 as mt5
 import pandas as pd
 
 import config as C
+from rapport import montant_transaction
 
 log = logging.getLogger("robot")
 
@@ -126,6 +128,14 @@ class Courtier:
         return list(positions)
 
     # ---------- informations ----------
+    def resultat_jour(self, debut: datetime) -> float | None:
+        """Résultat du robot depuis `debut` : transactions clôturées + latent des positions ouvertes."""
+        transactions = mt5.history_deals_get(debut, datetime.now(timezone.utc) + timedelta(seconds=1))
+        if transactions is None:
+            return None
+        realise = sum(montant_transaction(d) for d in transactions if d.magic == C.MAGIC)
+        return realise + sum(p.profit + p.swap for p in self.positions())
+
     def dossier_commun(self) -> str | None:
         """Dossier commun du terminal MT5, où l'expert CalendrierNkap écrit le calendrier."""
         return getattr(mt5.terminal_info(), "commondata_path", None)

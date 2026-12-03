@@ -68,3 +68,18 @@ et du spread ; ce réglage n'a pas été validé hors échantillon.
   tableau le signale. L'expert n'a pas été compilé depuis le cloud.
 - `actus_claude.py` fait lire à Claude les titres du flux FXStreet, au plus une fois par créneau
   de quatre heures. L'avis est affiché sans effet sur les ordres : son apport n'est pas mesuré.
+
+## 3 décembre 2026 : une exposition par devise et protection de la journée
+
+Le 2 décembre, trois positions ouvertes ensemble (vente EURUSD, vente GBPUSD, achat USDCHF)
+pariaient toutes sur la hausse du dollar ; leurs stops ont été touchés ensemble (−7,50 USD)
+et la journée a rendu environ 13 USD de gains. Le robot historique applique désormais :
+
+- une position par devise et par sens (`NKAP_EXPOSITION_MAX`, 1 par défaut), comme
+  `exposition_max` de la nouvelle architecture ;
+- un verrou de la journée après une perte de 3 % du capital de début de journée, ou quand
+  le résultat du jour (réalisé et latent) est revenu à la moitié de son meilleur niveau, dès
+  que celui-ci atteint 2 %. Un résultat du jour indisponible suspend aussi les entrées.
+
+Huit trades ne suffisent pas à juger la stratégie ; ces règles limitent la concentration du
+risque sans modifier les signaux.

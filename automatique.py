@@ -63,6 +63,7 @@ class Planificateur:
         self.rapports = []
         self.observations = {}
         self.marches = {}
+        self.blocages = {}
         self.revue_claude = RevueQuotidienne(BASE / "automatique.sqlite3")
         self.actus = ContexteActus(BASE / "automatique.sqlite3")
         self.calendrier = Calendrier(lambda: getattr(mt5.terminal_info(), "commondata_path", None),
@@ -99,6 +100,9 @@ class Planificateur:
             self.observations_fantomes.append(
                 self.fantome.observer(courtier.nom, marche, donnees, p, datetime.now(timezone.utc))
             )
+
+    def noter_blocage(self, courtier, motif):
+        self.blocages[(courtier.nom, courtier.login)] = motif
 
     def annonce_bloquante(self, symbole):
         return self.calendrier.annonce_bloquante(symbole, datetime.now(timezone.utc))
@@ -193,6 +197,7 @@ class Planificateur:
             "resultat_semaine": semaine,
             "transactions_semaine": nombre_semaine,
             "objectif": self.objectif_compte(courtier, compte),
+            "blocage": self.blocages.get((courtier.nom, courtier.login)),
             "marches": releves,
         })
         if not notifications.active():

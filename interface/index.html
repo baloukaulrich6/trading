@@ -506,6 +506,7 @@ function montrerCompagnon(frais) {
       + " : j’entre seulement sur une cassure des 20 dernières bougies.";
   }
   if (frais) {
+    if (c?.blocage) conseils.push("Protection active : " + c.blocage + ".");
     if (etat.mode !== "ORDRES") {
       conseils.push(etat.choix_mode ? "Mode Observation : je n’envoie aucun ordre. Choisis Démo ou Réel en haut à droite."
         : "Mode Observation : je n’envoie aucun ordre. Mets MODE=ORDRES et COMPTE_REEL_CONFIRME=oui dans .env pour trader.");
@@ -634,6 +635,7 @@ function classification(e) {
   if (action === "refus taille") return ["Risque hors limite", "attention", "blocages"];
   if (action === "objectif") return ["Arrêt objectif", "attention", "blocages"];
   if (action === "annonce") return ["Reporté : annonce", "attention", "blocages"];
+  if (action === "exposition") return ["Refusé : même pari", "attention", "blocages"];
   if (resultat === "non envoyé") return ["Ordre non envoyé", "negatif", "blocages"];
   return [action || "Décision", "", e.mode === "TEST" ? "test" : "info"];
 }
