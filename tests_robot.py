@@ -84,6 +84,7 @@ faux.copy_rates_from_pos = lambda s, tf, debut, nb: DONNEES[s][max(0, len(DONNEE
 faux.symbol_info_tick = lambda s: types.SimpleNamespace(ask=DONNEES[s]["close"][-1] * 1.00005,
                                                          bid=DONNEES[s]["close"][-1])
 faux.positions_get = lambda symbol=None: []
+faux.history_deals_get = lambda debut, fin: []
 
 
 def _envoyer(demande):
@@ -384,6 +385,49 @@ def test_stop_respecte_l_ecart_minimal():
     print("OK stop au moins à l'écart minimal du courtier et aligné sur le pas de cotation")
 
 
+def test_protections_du_robot():
+    from unittest.mock import patch
+
+    vente_eur = types.SimpleNamespace(symbol="EURUSDm", ticket=7, magic=C.MAGIC, type=1, volume=0.02,
+                                      price_open=1.0834, sl=1.0846, tp=1.0798, profit=0.0, swap=0.0,
+                                      comment="TUR")
+    ligne = S.preparer(bougies("XAUUSDm")).iloc[-1]
+    S_original = S.signal_entree
+    S.signal_entree = lambda ligne: {"sens": "vente", "module": "TUR", "stop": 0, "raison": "test"}
+    faux.ENVOIS.clear()
+    try:
+        with patch.object(faux, "positions_get", return_value=[vente_eur]), patch.object(C, "MODE", "ORDRES"):
+            courtier = robot.Courtier(C.COURTIERS[0])
+            courtier.connecter()
+            assert robot.chercher_entree(courtier, "XAUUSDm", ligne, 10000, True, "", None) is False
+    finally:
+        S.signal_entree = S_original
+    assert not faux.ENVOIS, "USD en hausse déjà engagé : pas de second pari identique"
+    with open(C.FICHIER_JOURNAL, encoding="utf-8") as journal:
+        assert ";exposition;" in journal.read().splitlines()[-1]
+
+    # Une journée qui a perdu plus de 3 % bloque les nouvelles entrées du passage complet.
+    perte = types.SimpleNamespace(magic=C.MAGIC, profit=-400.0, commission=0.0, swap=0.0, fee=0.0)
+    S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
+    C.COURTIERS[0]["serveur"] = "Exness-MT5Trial9"
+    if os.path.exists(C.FICHIER_ETAT):
+        os.remove(C.FICHIER_ETAT)
+    faux.ENVOIS.clear()
+    try:
+        with patch.object(C, "MODE", "ORDRES"):
+            robot.traiter_courtier(C.COURTIERS[0])
+        assert faux.ENVOIS, "témoin : sans perte du jour, l'ordre part"
+        faux.ENVOIS.clear()
+        with patch.object(faux, "history_deals_get", return_value=[perte]), patch.object(C, "MODE", "ORDRES"):
+            robot.traiter_courtier(C.COURTIERS[0])
+    finally:
+        S.signal_entree = S_original
+    assert not faux.ENVOIS, "perte du jour : aucune nouvelle entrée"
+    with open(C.FICHIER_ETAT, encoding="utf-8") as fichier:
+        assert "perte du jour" in fichier.read()
+    print("OK une position par devise et par sens, et protection de la journée")
+
+
 if __name__ == "__main__":
     test_indicateurs()
     test_taille_position()
@@ -397,4 +441,5 @@ if __name__ == "__main__":
     test_symboles_crypto_prefixes()
     test_annonce_reporte_l_entree()
     test_stop_respecte_l_ecart_minimal()
+    test_protections_du_robot()
     print("\nTous les tests sont passés.")

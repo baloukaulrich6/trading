@@ -68,3 +68,27 @@ et du spread ; ce réglage n'a pas été validé hors échantillon.
   tableau le signale. L'expert n'a pas été compilé depuis le cloud.
 - `actus_claude.py` fait lire à Claude les titres du flux FXStreet, au plus une fois par créneau
   de quatre heures. L'avis est affiché sans effet sur les ordres : son apport n'est pas mesuré.
+
+## 3 décembre 2026 : une exposition par devise et protection de la journée
+
+Le 2 décembre, trois positions ouvertes ensemble (vente EURUSD, vente GBPUSD, achat USDCHF)
+pariaient toutes sur la hausse du dollar ; leurs stops ont été touchés ensemble (−7,50 USD)
+et la journée a rendu environ 13 USD de gains. Le robot historique applique désormais :
+
+- une position par devise et par sens (`NKAP_EXPOSITION_MAX`, 1 par défaut), comme
+  `exposition_max` de la nouvelle architecture ;
+- un verrou de la journée après une perte de 3 % du capital de début de journée, ou quand
+  le résultat du jour (réalisé et latent) est revenu à la moitié de son meilleur niveau, dès
+  que celui-ci atteint 2 %. Un résultat du jour indisponible suspend aussi les entrées.
+
+Huit trades ne suffisent pas à juger la stratégie ; ces règles limitent la concentration du
+risque sans modifier les signaux.
+
+## 3 décembre 2026 : interface BlazyBot
+
+Le tableau local est réécrit sous le nom BlazyBot (nom affiché seulement ; le paquet, les
+variables `NKAP_*` et les fichiers gardent leur nom). Il reste un fichier HTML autonome, sans
+dépendance externe. L'état publié ajoute l'historique des trades fermés sur 30 jours
+(`rapport.trades_clotures`), le prix courant et le module de chaque position. Le copy trading
+se limite au partage de signaux et de statistiques, et renvoie vers le programme Copy Trading
+de HFM pour la copie effective : le robot ne touche à aucun autre compte que celui configuré.

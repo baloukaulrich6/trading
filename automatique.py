@@ -63,6 +63,7 @@ class Planificateur:
         self.rapports = []
         self.observations = {}
         self.marches = {}
+        self.blocages = {}
         self.revue_claude = RevueQuotidienne(BASE / "automatique.sqlite3")
         self.actus = ContexteActus(BASE / "automatique.sqlite3")
         self.calendrier = Calendrier(lambda: getattr(mt5.terminal_info(), "commondata_path", None),
@@ -100,6 +101,9 @@ class Planificateur:
                 self.fantome.observer(courtier.nom, marche, donnees, p, datetime.now(timezone.utc))
             )
 
+    def noter_blocage(self, courtier, motif):
+        self.blocages[(courtier.nom, courtier.login)] = motif
+
     def annonce_bloquante(self, symbole):
         return self.calendrier.annonce_bloquante(symbole, datetime.now(timezone.utc))
 
@@ -115,7 +119,7 @@ class Planificateur:
         signal = robot.S.signal_entree(ligne) if ligne is not None else None
         bougies = []
         if donnees is not None:
-            series = donnees[["open", "high", "low", "close"]].tail(60)
+            series = donnees[["open", "high", "low", "close"]].tail(120)
             for date, *prix in series.itertuples(name=None):
                 if all(isfinite(p) and p > 0 for p in prix):
                     bougies.append([date.strftime("%Y-%m-%d %H:%M"), *map(float, prix)])
@@ -181,7 +185,8 @@ class Planificateur:
             "positions_detail": [
                 {"ticket": p.ticket, "symbole": p.symbol, "sens": "achat" if p.type == mt5.POSITION_TYPE_BUY else "vente",
                  "volume": p.volume, "prix": p.price_open, "stop": p.sl, "objectif": getattr(p, "tp", 0),
-                 "resultat": p.profit + p.swap}
+                 "prix_actuel": getattr(p, "price_current", None), "ouverture": getattr(p, "time", None),
+                 "module": (getattr(p, "comment", "") or "")[:3], "resultat": p.profit + p.swap}
                 for p in positions
             ],
             "serveur": courtier.serveur,
@@ -193,6 +198,9 @@ class Planificateur:
             "resultat_semaine": semaine,
             "transactions_semaine": nombre_semaine,
             "objectif": self.objectif_compte(courtier, compte),
+            "blocage": self.blocages.get((courtier.nom, courtier.login)),
+            "historique": rapport.trades_clotures(
+                mt5.history_deals_get(maintenant - timedelta(days=30), fin), C.MAGIC),
             "marches": releves,
         })
         if not notifications.active():
@@ -255,7 +263,7 @@ class Planificateur:
         self.actus.demarrer(datetime.now(timezone.utc),
                             sorted({m["marche"] for r in self.rapports for m in r["marches"]}))
         tableau_de_bord.INSTANTANE = json.dumps({
-            "nom": os.getenv("NOM_MASCOTTE", "Nkap"),
+            "nom": os.getenv("NOM_MASCOTTE", "BlazyBot"),
             "mode": C.MODE, "maj": etat["heure"],
             "revue_claude_active": bool(C.CLAUDE_ACTIF and C.ANTHROPIC_API_KEY),
             "revue_claude": self.revue_claude.derniere(),

@@ -10,6 +10,7 @@ import sys
 from datetime import datetime, timezone
 
 import config as C
+import rapport
 import risque as R
 from calendrier_eco import Calendrier
 import strategie as S
@@ -94,6 +95,12 @@ def chercher_entree(c: Courtier, symbole: str, ligne, capital: float, envoyer: b
     # Une erreur de placement (cotation nulle, ATR aberrant) refuse ce seul signal, pas le passage.
     base_journal = dict(courtier=c.nom, symbole=symbole, sens=sens, module=module,
                         prix=round(prix, info.digits), stop="")
+    conflit = R.conflit_exposition(c.positions(), symbole, sens == "achat", C.EXPOSITION_MAX)
+    if conflit:
+        publier(c.login, symbole, f"Signal {sens} · {conflit}")
+        log.info("%s %s : signal %s ignoré (%s)", c.nom, symbole, module, conflit)
+        journaliser(**base_journal, action="exposition", resultat="ignoré", raison=conflit)
+        return False
     stop = 0.0
     try:
         stop = placer_stop(prix, C.STOP_EN_N * ligne["atr"], sens == "achat", info)
@@ -156,8 +163,14 @@ def traiter_courtier(conf: dict, planificateur=None) -> None:
         analyse_seule = C.MODE == "TEST" and capital <= 0
         cle_risque = f"{c.nom}-DEMO:{c.login}" if c.demo_uniquement else c.nom
         bloque, motif_arret = R.arret_urgence(cle_risque, capital)
+        if not bloque:
+            debut = rapport.debut_jour(datetime.now(timezone.utc))
+            bloque, motif_arret = R.protection_jour(cle_risque, debut.date().isoformat(),
+                                                    c.resultat_jour(debut), capital)
         if bloque:
             log.warning("%s : nouveaux trades bloqués (%s)", c.nom, motif_arret)
+        if planificateur is not None:
+            planificateur.noter_blocage(c, motif_arret if bloque else None)
         objectif = planificateur.objectif_compte(c, compte) if planificateur is not None else None
         if objectif and objectif["bloque"]:
             log.info("%s : %s", c.nom, objectif["motif"])
