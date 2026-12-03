@@ -83,3 +83,17 @@ def test_trades_clotures_regroupes_par_position():
         ("EURUSD", "vente", 1.0834, 1.08459), ("USDJPY", "achat", 161.058, 161.416)]
     assert trades[0]["net"] == pytest.approx(-2.48), "commission incluse"
     assert rapport.trades_clotures(None, 20261121) == []
+
+
+def test_pertes_anterieures_a_la_protection_ignorees(etat):
+    from datetime import UTC, datetime
+
+    contenu = json.loads(etat.read_text())
+    contenu["HFM"]["jour"] = {"date": "2026-12-03", "pic": 0.0, "verrou": "perte du jour -2.38"}
+    etat.write_text(json.dumps(contenu))
+    mise_a_jour = datetime(2026, 12, 3, 9, 15, tzinfo=UTC)
+    assert R.debut_protection("HFM", mise_a_jour) == mise_a_jour
+    assert "jour" not in json.loads(etat.read_text())["HFM"], "ancien blocage levé"
+    assert R.protection_jour("HFM", "2026-12-03", 0.0, 24.69) == (False, "ok")
+    assert R.debut_protection("HFM", datetime(2026, 12, 4, tzinfo=UTC)) == mise_a_jour, "date conservée"
+    assert json.loads(etat.read_text())["HFM"]["capital_depart"] == 19.6

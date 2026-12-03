@@ -21,6 +21,7 @@ from suivi_mt5 import publier
 log = logging.getLogger("robot")
 
 _CALENDRIERS: dict[str, Calendrier] = {}
+_BLOCAGES_SIGNALES: dict[str, str] = {}  # dernier motif journalisé, pour ne pas le répéter
 
 
 def annonce_bloquante(c: Courtier, symbole: str, planificateur=None):
@@ -164,11 +165,20 @@ def traiter_courtier(conf: dict, planificateur=None) -> None:
         cle_risque = f"{c.nom}-DEMO:{c.login}" if c.demo_uniquement else c.nom
         bloque, motif_arret = R.arret_urgence(cle_risque, capital)
         if not bloque:
-            debut = rapport.debut_jour(datetime.now(timezone.utc))
-            bloque, motif_arret = R.protection_jour(cle_risque, debut.date().isoformat(),
+            maintenant = datetime.now(timezone.utc)
+            jour = rapport.debut_jour(maintenant)
+            # Seuls les résultats postérieurs à la mise en place de la protection comptent.
+            debut = max(jour, R.debut_protection(cle_risque, maintenant))
+            bloque, motif_arret = R.protection_jour(cle_risque, jour.date().isoformat(),
                                                     c.resultat_jour(debut), capital)
-        if bloque:
+        if bloque and _BLOCAGES_SIGNALES.get(cle_risque) != motif_arret:
             log.warning("%s : nouveaux trades bloqués (%s)", c.nom, motif_arret)
+        elif not bloque and cle_risque in _BLOCAGES_SIGNALES:
+            log.info("%s : nouvelles entrées de nouveau permises", c.nom)
+        if bloque:
+            _BLOCAGES_SIGNALES[cle_risque] = motif_arret
+        else:
+            _BLOCAGES_SIGNALES.pop(cle_risque, None)
         if planificateur is not None:
             planificateur.noter_blocage(c, motif_arret if bloque else None)
         objectif = planificateur.objectif_compte(c, compte) if planificateur is not None else None
