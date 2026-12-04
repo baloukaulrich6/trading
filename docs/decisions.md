@@ -101,3 +101,12 @@ trades fermés dans la journée, la limite de perte du jour restant active dès 
 gain visé est plafonné à `NKAP_GAIN_MAX_USD` (5 USD) en rapprochant l'objectif, ce qui réduit
 le ratio risque/gain quand la position est grande. Le robot n'entre toujours que sur signal :
 il ne force pas cinq trades par jour.
+
+## 4 décembre 2026 : M15 et M30, cassure sur 10 bougies, période modifiable à chaud
+
+Le propriétaire trouve le robot trop peu actif en H1 (deux entrées dans la matinée). À sa
+demande : périodes M15 et M30 ajoutées (M30 par défaut), cassure sur 10 bougies au lieu de 20
+(sortie sur 5), période modifiable depuis le tableau sans redémarrer, et bascule programmée
+chaque jour à 17 h 30 vers M15, la période restant ensuite celle-ci jusqu'à un choix manuel.
+Ces réglages multiplient les signaux et le poids du spread ; ils n'ont pas été validés hors
+échantillon. L'écart minimal du courtier reste garanti par `placer_stop`.

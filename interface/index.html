@@ -537,6 +537,8 @@ h1, h2, h3, p { margin: 0; }
             <button type="button" data-mode="REEL">Réel</button>
           </div>
           <span class="etiquette" id="mode-etiquette">Mode inconnu</span>
+          <div class="segment" role="group" aria-label="Période des bougies" id="choix-periode" hidden></div>
+          <small id="info-bascule"></small>
           <small id="aide-mode" hidden>Pour changer de mode ici, mets <code>NKAP_CHOIX_MODE=oui</code> dans <code>.env</code> puis relance <code>automatique.py</code>.</small>
           <small id="message-pilotage" role="status"></small>
         </div>
@@ -728,6 +730,21 @@ h1, h2, h3, p { margin: 0; }
           </div>
         </article>
       </div>
+      <article class="carte" id="carte-bascule" hidden>
+        <header class="carte-entete"><div><h2>Période et bascule programmée</h2><p>Appliquées au prochain passage, sans redémarrer</p></div></header>
+        <div class="carte-corps" style="display:grid;gap:14px">
+          <div class="reglage"><div><b>Période des bougies</b><p>Le robot décide à chaque clôture de bougie de cette durée.</p></div><div class="segment" role="group" aria-label="Période des bougies" id="choix-periode-2"></div></div>
+          <form class="formulaire" id="form-bascule">
+            <button class="bascule" type="button" role="switch" aria-checked="true" id="bascule-actif"><span class="lecteur">Bascule programmée active</span></button>
+            <span>Chaque jour à</span>
+            <label class="champ"><span class="lecteur">Heure de la bascule (Douala)</span><input id="bascule-heure" type="time" value="17:30" style="width:auto"></label>
+            <span>passer en</span>
+            <label class="champ"><span class="lecteur">Période après la bascule</span><select id="bascule-periode" style="border:0;background:transparent;padding:8px 0"></select></label>
+            <button class="bouton feu" type="submit">Enregistrer</button>
+          </form>
+          <p class="message" id="message-bascule" role="status">La période reste celle de la bascule jusqu’à ce que tu la changes toi-même.</p>
+        </div>
+      </article>
       <article class="carte">
         <header class="carte-entete"><div><h2>Paramètres du robot</h2><p>Modifiables dans le fichier .env, puis relancer automatique.py</p></div></header>
         <div class="carte-corps"><div class="parametres" id="parametres"></div></div>
@@ -799,6 +816,7 @@ let etat = {};
 let frais = false;
 let pilotage = null;
 let jetonReglages = null;
+let reglagesRobot = null;
 let selection = memoire.lire("marche", "");
 let periode = memoire.lire("periode", 60);
 let filtreJournal = "all";
@@ -812,7 +830,7 @@ const prefs = { son: memoire.lire("son", false), notif: memoire.lire("notif", fa
 const compte = () => Object.values(etat.courtiers || {})[0] || null;
 const devise = () => compte()?.devise || "USD";
 const usd = (v) => fini(v) && FACTEURS[devise()] ? v / FACTEURS[devise()] : NaN;
-const periodeRobot = () => etat.periode || "H4";
+const periodeRobot = () => reglagesRobot?.periode || etat.periode || "M30";
 const marches = () => etat.marches || [];
 const cle = (m) => m.courtier + "/" + m.marche;
 function marcheActif() {
@@ -1072,7 +1090,7 @@ function rendreRobot() {
     titre = "Trades à l’équilibre"; message = positions.length + " trade(s) en cours, résultat nul pour l’instant.";
   } else {
     titre = "Je surveille " + marches().length + " marchés en " + periodeRobot();
-    message = "Aucun trade ouvert. Je décide à chaque clôture de bougie " + periodeRobot() + ", et seulement sur un signal net.";
+    message = "Aucun trade ouvert. Je décide à chaque clôture de bougie " + periodeRobot() + " : il me faut une cassure des " + (etat.cassure || 10) + " dernières bougies ou un excès net en marché sans tendance.";
   }
   if (frais) {
     if (c?.blocage) conseils.push(["Protection active : " + c.blocage + ".", "alerte"]);
@@ -1444,7 +1462,7 @@ function rendreContexte() {
   $("fantome").replaceChildren(...(etat.fantome || []).map((o) => el("p", { class: "attenue", text: [o.marche, o.version, o.signal || "Aucun signal", o.module].filter(Boolean).join(" · ") })));
 }
 function rendreReglages() {
-  const p = [["Unité de temps", periodeRobot()], ["Risque par trade", fini(etat.risque_pct) ? fmt1.format(etat.risque_pct) + " %" : "—"], ["Ratio visé", fini(etat.tp_multiple) ? "1:" + fmt1.format(etat.tp_multiple) : "—"],
+  const p = [["Unité de temps", periodeRobot()], ["Cassure", etat.cassure ? etat.cassure + " bougies" : "—"], ["Risque par trade", fini(etat.risque_pct) ? fmt1.format(etat.risque_pct) + " %" : "—"], ["Ratio visé", fini(etat.tp_multiple) ? "1:" + fmt1.format(etat.tp_multiple) : "—"],
     ["Fenêtre d’entrée", etat.heure_entree ? etat.heure_entree + "–" + etat.heure_limite : "—"], ["Filtre annonces", fini(etat.calendrier?.minutes) ? Math.round(etat.calendrier.minutes) + " min" : "—"], ["Mode", etat.mode === "ORDRES" ? "Ordres" : "Observation"]];
   $("parametres").replaceChildren(...p.map(([t, v]) => el("div", {}, el("span", { text: t }), el("b", { text: v }))));
 }
@@ -1483,10 +1501,56 @@ $("pilotage").addEventListener("click", async (e) => {
   } catch { $("message-pilotage").textContent = "Le service local ne répond pas."; }
   finally { tous("[data-mode]").forEach((x) => { x.disabled = false; }); lirePilotage(); }
 });
-async function lireReglages() {
-  try { const r = await fetch("/api/reglages", { cache: "no-store" }); if (!r.ok) throw new Error(); const j = await r.json(); jetonReglages = j.jeton; $("form-objectif").hidden = !j.objectif_modifiable; }
-  catch { jetonReglages = null; $("form-objectif").hidden = true; $("message-objectif").textContent = "Réglage indisponible : relance automatique.py."; }
+async function lireReglages(formulaire = true) {
+  try {
+    const r = await fetch("/api/reglages", { cache: "no-store" }); if (!r.ok) throw new Error(); const j = await r.json();
+    jetonReglages = j.jeton; $("form-objectif").hidden = !j.objectif_modifiable;
+    reglagesRobot = j.robot || null;
+  } catch { jetonReglages = null; reglagesRobot = null; $("form-objectif").hidden = true; $("message-objectif").textContent = "Réglage indisponible : relance automatique.py."; }
+  rendreChoixPeriode(formulaire);
 }
+function rendreChoixPeriode(formulaire = false) {
+  const dispo = !!reglagesRobot;
+  $("choix-periode").hidden = !dispo; $("carte-bascule").hidden = !dispo;
+  if (!dispo) { $("info-bascule").textContent = ""; return; }
+  const actuelle = reglagesRobot.periode || etat.periode;
+  for (const id of ["choix-periode", "choix-periode-2"]) {
+    $(id).replaceChildren(...reglagesRobot.periodes.map((p) => el("button", { type: "button", "data-periode-robot": p, "aria-pressed": String(p === actuelle), text: p })));
+  }
+  const b = reglagesRobot.bascule;
+  $("info-bascule").textContent = b?.actif ? "Bascule auto à " + b.heure + " → " + b.periode : "Bascule auto désactivée";
+  if (formulaire && b) {
+    $("bascule-actif").setAttribute("aria-checked", String(b.actif));
+    $("bascule-heure").value = b.heure;
+    $("bascule-periode").replaceChildren(...reglagesRobot.periodes.map((p) => el("option", { value: p, text: p })));
+    $("bascule-periode").value = b.periode;
+  }
+}
+async function envoyerReglage(chemin, corps) {
+  if (!jetonReglages) await lireReglages();
+  const r = await fetch(chemin, { method: "POST", headers: { "Content-Type": "application/json", "X-Nkap-Token": jetonReglages || "" }, body: JSON.stringify(corps) });
+  const j = await r.json();
+  if (r.ok) { reglagesRobot = { ...reglagesRobot, ...j }; etat.periode = j.periode; }
+  return [r.ok, j.message];
+}
+for (const id of ["choix-periode", "choix-periode-2"]) {
+  $(id).addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-periode-robot]"); if (!b) return;
+    try {
+      const [ok, message] = await envoyerReglage("/api/periode", { periode: b.dataset.periodeRobot });
+      toast(ok ? "Période " + b.dataset.periodeRobot : "Période refusée", message, ok ? "vert" : "ambre", "marches");
+      rendreChoixPeriode(); afficher();
+    } catch { toast("Service local muet", "Relance automatique.py.", "ambre", "marches"); }
+  });
+}
+$("bascule-actif").addEventListener("click", () => $("bascule-actif").setAttribute("aria-checked", String($("bascule-actif").getAttribute("aria-checked") !== "true")));
+$("form-bascule").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const [ok, message] = await envoyerReglage("/api/bascule", { bascule: { actif: $("bascule-actif").getAttribute("aria-checked") === "true", heure: $("bascule-heure").value, periode: $("bascule-periode").value } });
+    $("message-bascule").textContent = message; if (ok) { toast("Bascule programmée", message, "vert", "reglages"); rendreChoixPeriode(true); }
+  } catch { $("message-bascule").textContent = "Le service local ne répond pas."; }
+});
 $("form-objectif").addEventListener("submit", async (e) => {
   e.preventDefault();
   const cible = Number($("saisie-objectif").value);
@@ -1513,6 +1577,7 @@ function afficher() {
   const connecte = Object.values(etat.courtiers || {}).some((c) => c.connecte);
   $("statut").dataset.etat = frais && connecte ? "ok" : "off";
   $("statut-texte").textContent = frais ? (connecte ? "MT5 connecté" : "MT5 en attente") : etat.maj ? "Relevé interrompu" : "Connexion…";
+  rendreChoixPeriode();
   rendreCompte(); rendreRobot(); rendreMode(); rendrePositions(); rendreMarches();
   rendreTrades(); rendreJournal(); rendreCopy(); rendreContexte(); rendreReglages();
   requestAnimationFrame(dessinerTout);
@@ -1534,6 +1599,7 @@ appliquerTheme(); appliquerSon(); router();
 rafraichir(); lirePilotage(); lireReglages();
 setInterval(rafraichir, 3000);
 setInterval(lirePilotage, 6000);
+setInterval(() => lireReglages(false), 10000);
 </script>
 </body>
 </html>

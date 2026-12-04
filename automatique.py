@@ -24,6 +24,7 @@ import robot
 from revue_claude import RevueQuotidienne
 from actus_claude import ContexteActus
 from calendrier_eco import Calendrier
+from reglages_robot import ReglagesRobot
 import tableau_de_bord
 from univers_marches import marches
 
@@ -274,6 +275,8 @@ class Planificateur:
             "entrees_ouvertes": self.entrees_permises(),
             "risque_pct": C.RISQUE_PAR_TRADE * 100,
             "periode": C.PERIODE,
+            "cassure": C.TURTLES_ENTREE,
+            "bascule": tableau_de_bord.REGLAGES_ROBOT.bascule if tableau_de_bord.REGLAGES_ROBOT else None,
             "tp_multiple": courtier_mod.multiple_objectif(),
             "objectif_cible_usd": self.suivi_objectif.objectif.cible_usd if self.suivi_objectif else None,
             "choix_mode": tableau_de_bord.PILOTAGE is not None,
@@ -319,6 +322,8 @@ def main():
             C.MODE = "TEST"
     tableau_de_bord.PILOTAGE = pilotage
     planificateur = Planificateur()
+    reglages = ReglagesRobot(BASE / "automatique.sqlite3")
+    tableau_de_bord.REGLAGES_ROBOT = reglages
     if planificateur.suivi_objectif is not None:
         tableau_de_bord.CHANGER_OBJECTIF = planificateur.suivi_objectif.changer_cible
     port = int(os.getenv("PORT_INTERFACE", "8765"))
@@ -335,6 +340,7 @@ def main():
                 actifs = [pilotage.demo]
             elif mode == "REEL" and pilotage.reel is not None:
                 actifs = [pilotage.reel]
+        reglages.appliquer(datetime.now(timezone.utc))
         planificateur.rapports.clear()
         planificateur.clotures_revue.clear()
         planificateur.observations_fantomes.clear()

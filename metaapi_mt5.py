@@ -77,8 +77,10 @@ def _entier(valeur: Any) -> int | str:
 class ModuleMetaApi(types.ModuleType):
     """Objet installé à la place de `MetaTrader5` dans `sys.modules`."""
 
+    TIMEFRAME_M15, TIMEFRAME_M30 = 15, 30
     TIMEFRAME_H1, TIMEFRAME_H4, TIMEFRAME_D1 = 16385, 16388, 16408
     _PERIODES: ClassVar[dict[int, tuple[str, timedelta]]] = {
+        15: ("15m", timedelta(minutes=15)), 30: ("30m", timedelta(minutes=30)),
         16385: ("1h", timedelta(hours=1)), 16388: ("4h", timedelta(hours=4)), 16408: ("1d", UN_JOUR)}
     ORDER_TYPE_BUY, ORDER_TYPE_SELL = 0, 1
     POSITION_TYPE_BUY, POSITION_TYPE_SELL = 0, 1
@@ -243,7 +245,7 @@ class ModuleMetaApi(types.ModuleType):
     def copy_rates_from_pos(self, symbole: str, periode: int, debut: int, nombre: int) -> np.ndarray | None:
         """Bougies comme MT5 : la position 0 est la bougie en cours, 1 la dernière clôturée."""
         if periode not in self._PERIODES:
-            self._echec("Seules les périodes H1, H4 et D1 sont disponibles via MetaApi.", -2)
+            self._echec("Seules les périodes M15, M30, H1, H4 et D1 sont disponibles via MetaApi.", -2)
             return None
         nom_periode, duree = self._PERIODES[periode]
         if debut < 0 or nombre <= 0:

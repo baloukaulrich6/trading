@@ -164,7 +164,7 @@ import config as C, robot, strategie as S
 S.signal_entree = lambda ligne: {"sens": "achat", "module": "TUR", "stop": 0, "raison": "test"}
 robot.configurer_log()
 robot.traiter_courtier(next(c for c in C.COURTIERS if c["nom"] == "HFM"))
-assert set(passerelle.periodes) == {"4h"}, passerelle.periodes
+assert set(passerelle.periodes) == {"30m"}, passerelle.periodes
 print(json.dumps([list(o[:6]) + [o[6]] for o in passerelle.ordres]))
 """
 

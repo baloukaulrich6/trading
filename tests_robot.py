@@ -14,6 +14,7 @@ import pandas as pd
 # ---------- Faux module MetaTrader5 (injecté avant d'importer le robot) ----------
 faux = types.ModuleType("MetaTrader5")
 faux.TIMEFRAME_D1, faux.TIMEFRAME_H4, faux.TIMEFRAME_H1 = 16408, 16388, 16385
+faux.TIMEFRAME_M30, faux.TIMEFRAME_M15 = 30, 15
 faux.ORDER_TYPE_BUY, faux.ORDER_TYPE_SELL = 0, 1
 faux.POSITION_TYPE_BUY = 0
 faux.ORDER_FILLING_FOK, faux.ORDER_FILLING_IOC, faux.ORDER_FILLING_RETURN = 0, 1, 2
@@ -248,16 +249,16 @@ def test_bougies_periode_et_nouvel_essai():
 
     with patch.object(faux, "copy_rates_from_pos", side_effect=lire), patch("courtier.sleep") as attente:
         assert len(courtier.bougies("EURUSDm", 50)) == 50
-    assert appels == [faux.TIMEFRAME_H4] * 2, "H4 par défaut, puis un nouvel essai"
+    assert appels == [faux.TIMEFRAME_M30] * 2, "M30 par défaut, puis un nouvel essai"
     attente.assert_called_once()
     with patch.object(faux, "copy_rates_from_pos", return_value=None), patch("courtier.sleep"):
         try:
             courtier.bougies("EURUSDm", 50)
         except ValueError as erreur:
-            assert "historique H4" in str(erreur)
+            assert "historique M30" in str(erreur)
         else:
             raise AssertionError("un historique absent doit lever une erreur")
-    print("OK bougies H4 avec nouvel essai pendant le chargement de l'historique")
+    print("OK bougies M30 avec nouvel essai pendant le chargement de l'historique")
 
 
 def test_symboles_crypto_prefixes():

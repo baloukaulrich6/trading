@@ -20,6 +20,7 @@ INSTANTANE = "{}"   # État public publié par la tâche.
 PILOTAGE: Pilotage | None = None
 JETON = token_urlsafe(32)   # Protège les réglages modifiables depuis la page locale.
 CHANGER_OBJECTIF: Callable[[object], float] | None = None
+REGLAGES_ROBOT = None   # ReglagesRobot : période et bascule programmée, modifiables à chaud
 
 
 class _Gestionnaire(BaseHTTPRequestHandler):
@@ -46,7 +47,8 @@ class _Gestionnaire(BaseHTTPRequestHandler):
         if self.path == "/api/pilotage" and PILOTAGE is not None:
             self._json(200, {**PILOTAGE.etat(), "jeton": PILOTAGE.jeton})
         elif self.path == "/api/reglages":
-            self._json(200, {"jeton": JETON, "objectif_modifiable": CHANGER_OBJECTIF is not None})
+            self._json(200, {"jeton": JETON, "objectif_modifiable": CHANGER_OBJECTIF is not None,
+                             "robot": REGLAGES_ROBOT.etat() if REGLAGES_ROBOT is not None else None})
         elif self.path == "/api/etat":
             self._repondre(200, INSTANTANE.encode("utf-8"), "application/json; charset=utf-8")
         elif self.path in ("/", "/index.html"):
@@ -76,6 +78,26 @@ class _Gestionnaire(BaseHTTPRequestHandler):
         return demande
 
     def do_POST(self):
+        if self.path in ("/api/periode", "/api/bascule"):
+            if REGLAGES_ROBOT is None:
+                self._json(404, {"message": "Réglage indisponible."})
+                return
+            demande = self._demande_valide(JETON)
+            if demande is None:
+                return
+            try:
+                if self.path == "/api/periode":
+                    periode = REGLAGES_ROBOT.changer_periode(demande.get("periode"))
+                    message = f"Période {periode} : appliquée au prochain passage."
+                else:
+                    bascule = REGLAGES_ROBOT.changer_bascule(demande.get("bascule"))
+                    message = (f"Bascule programmée chaque jour à {bascule['heure']} vers {bascule['periode']}."
+                               if bascule["actif"] else "Bascule programmée désactivée.")
+            except ValueError as erreur:
+                self._json(400, {"message": str(erreur)})
+                return
+            self._json(200, {"message": message, **REGLAGES_ROBOT.etat()})
+            return
         if self.path == "/api/objectif":
             if CHANGER_OBJECTIF is None:
                 self._json(404, {"message": "Objectif indisponible."})
