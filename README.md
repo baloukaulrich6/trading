@@ -80,7 +80,7 @@ Les nouvelles entrées, sorties et blocages déclenchent une notification à l'�
 
 Le robot n'ouvre qu'une position par devise et par sens (`NKAP_EXPOSITION_MAX=1`). Vendre EURUSD revient à parier sur « euro en baisse » et « dollar en hausse » : tant que cette position est ouverte, une vente de GBPUSD ou un achat de USDCHF, qui répètent « dollar en hausse », sont refusés et notés « Refusé : même pari » dans le journal.
 
-La journée est aussi protégée, en heure de Douala. Après une perte de 3 % du capital de début de journée (`NKAP_PERTE_JOUR_PCT`), ou quand la journée a rendu la moitié de son meilleur gain (`NKAP_GAINS_RENDUS_PCT`, dès que ce gain atteint 2 % : `NKAP_GAIN_PROTEGE_PCT`), plus aucune nouvelle entrée n'est ouverte jusqu'au lendemain. Les stops, objectifs et sorties des positions ouvertes continuent de s'appliquer. Le compagnon du tableau affiche le motif.
+La journée est aussi protégée, en heure de Douala. Après une perte de 3 % du capital de début de journée (`NKAP_PERTE_JOUR_PCT`), ou quand la journée a rendu la moitié de son meilleur gain (`NKAP_GAINS_RENDUS_PCT`, dès que ce gain atteint 2 % : `NKAP_GAIN_PROTEGE_PCT`), plus aucune nouvelle entrée n'est ouverte jusqu'au lendemain. La protection des gains rendus n'agit qu'après 5 trades fermés dans la journée (`NKAP_TRADES_MIN_JOUR`) ; la limite de perte agit dès le premier. Chaque objectif est aussi plafonné à 5 $ de gain (`NKAP_GAIN_MAX_USD`) : au-delà, le TP est rapproché du prix d'entrée. Les stops, objectifs et sorties des positions ouvertes continuent de s'appliquer. Le compagnon du tableau affiche le motif.
 
 ### Éviter les annonces économiques et lire l'actualité
 

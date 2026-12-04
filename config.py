@@ -61,6 +61,10 @@ EXPOSITION_MAX = int(_nombre("NKAP_EXPOSITION_MAX", 1, 1, 4))
 # NKAP_GAINS_RENDUS_PCT % de son meilleur gain (protégé dès NKAP_GAIN_PROTEGE_PCT %). 0 désactive.
 PERTE_JOUR = _nombre("NKAP_PERTE_JOUR_PCT", 3, 0, 50) / 100
 GAINS_RENDUS = _nombre("NKAP_GAINS_RENDUS_PCT", 50, 0, 100) / 100
+# La protection des gains rendus n'agit qu'après ce nombre de trades fermés dans la journée.
+TRADES_MIN_JOUR = int(_nombre("NKAP_TRADES_MIN_JOUR", 5, 0, 50))
+# Gain visé au plus par trade, en dollars : l'objectif (TP) est rapproché au-delà. 0 désactive.
+GAIN_MAX_USD = _nombre("NKAP_GAIN_MAX_USD", 5, 0, 1_000_000)
 GAIN_MIN_PROTEGE = _nombre("NKAP_GAIN_PROTEGE_PCT", 2, 0, 100) / 100
 # Pas de nouvelle entrée N minutes avant et après une annonce forte (0 désactive le filtre).
 ANNONCES_MINUTES = _nombre("NKAP_ANNONCES_MINUTES", 30, 0, 240)

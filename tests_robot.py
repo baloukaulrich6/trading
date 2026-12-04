@@ -452,6 +452,25 @@ def test_protections_du_robot():
     print("OK une position par devise et par sens, et protection de la journée")
 
 
+def test_gain_vise_plafonne():
+    from unittest.mock import patch
+
+    courtier = robot.Courtier(C.COURTIERS[0])
+    info = types.SimpleNamespace(point=0.00001, trade_tick_size=0.00001, digits=5, spread=12,
+                                 trade_stops_level=0, trade_freeze_level=0)
+    gain = lambda t, s, v, ouverture, fin: abs(fin - ouverture) * v * 100000  # noqa: E731
+    with patch.object(faux, "order_calc_profit", side_effect=gain), patch.object(C, "GAIN_MAX_USD", 5.0):
+        # 0,10 lot, TP à 100 pips = 100 $ visés : ramené à 5 pips = 5 $.
+        assert courtier.plafonner_cible("EURUSDm", True, 0.1, 1.1, 1.11, info, "USD") == 1.1005
+        assert courtier.plafonner_cible("EURUSDm", False, 0.1, 1.1, 1.09, info, "USD") == 1.0995
+        assert courtier.plafonner_cible("EURUSDm", True, 0.01, 1.1, 1.103, info, "USD") == 1.103, "3 $ : inchangé"
+        # Compte Cent : 5 $ = 500 USC.
+        assert courtier.plafonner_cible("EURUSDm", True, 0.1, 1.1, 1.11, info, "USC") == 1.11
+    with patch.object(faux, "order_calc_profit", side_effect=gain), patch.object(C, "GAIN_MAX_USD", 0):
+        assert courtier.plafonner_cible("EURUSDm", True, 0.1, 1.1, 1.11, info, "USD") == 1.11, "0 désactive"
+    print("OK gain visé plafonné à NKAP_GAIN_MAX_USD par trade")
+
+
 if __name__ == "__main__":
     test_indicateurs()
     test_taille_position()
@@ -466,4 +485,5 @@ if __name__ == "__main__":
     test_annonce_reporte_l_entree()
     test_stop_respecte_l_ecart_minimal()
     test_protections_du_robot()
+    test_gain_vise_plafonne()
     print("\nTous les tests sont passés.")

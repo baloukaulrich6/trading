@@ -39,18 +39,27 @@ def etat(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "PERTE_JOUR", 0.03)
     monkeypatch.setattr(C, "GAINS_RENDUS", 0.5)
     monkeypatch.setattr(C, "GAIN_MIN_PROTEGE", 0.02)
+    monkeypatch.setattr(C, "TRADES_MIN_JOUR", 5)
     (tmp_path / C.FICHIER_ETAT).write_text(json.dumps({"HFM": {"capital_depart": 19.6}}))
     return tmp_path / C.FICHIER_ETAT
 
 
 def test_gains_du_jour_proteges(etat):
-    assert R.protection_jour("HFM", "2026-12-02", 13.0, 33.0) == (False, "ok")
-    assert R.protection_jour("HFM", "2026-12-02", 7.0, 27.0) == (False, "ok"), "moins de la moitié rendue"
-    bloque, motif = R.protection_jour("HFM", "2026-12-02", 6.4, 26.4)
+    assert R.protection_jour("HFM", "2026-12-02", 13.0, 33.0, trades=5) == (False, "ok")
+    assert R.protection_jour("HFM", "2026-12-02", 7.0, 27.0, trades=5) == (False, "ok"), "moins de la moitié rendue"
+    assert R.protection_jour("HFM", "2026-12-02", 6.4, 26.4, trades=4) == (False, "ok"), "moins de 5 trades"
+    bloque, motif = R.protection_jour("HFM", "2026-12-02", 6.4, 26.4, trades=5)
     assert bloque and "+13.00" in motif
-    assert R.protection_jour("HFM", "2026-12-02", 12.0, 32.0)[0], "verrou jusqu'au lendemain"
+    assert R.protection_jour("HFM", "2026-12-02", 12.0, 32.0, trades=6)[0], "verrou jusqu'au lendemain"
     assert R.protection_jour("HFM", "2026-12-03", 0.0, 26.4) == (False, "ok"), "nouveau jour"
     assert json.loads(etat.read_text())["HFM"]["capital_depart"] == 19.6, "arrêt d'urgence conservé"
+
+
+def test_scenario_du_4_decembre(etat):
+    """+2,38 puis 0 après un seul trade : la journée continue."""
+    assert R.protection_jour("HFM", "2026-12-04", 2.38, 27.0, trades=1) == (False, "ok")
+    assert R.protection_jour("HFM", "2026-12-04", 0.0, 24.62, trades=1) == (False, "ok")
+    assert R.protection_jour("HFM", "2026-12-04", -0.8, 23.8, trades=1)[0], "la perte du jour agit dès le 1er trade"
 
 
 def test_perte_du_jour_et_donnee_absente(etat):

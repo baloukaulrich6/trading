@@ -92,3 +92,12 @@ dépendance externe. L'état publié ajoute l'historique des trades fermés sur 
 (`rapport.trades_clotures`), le prix courant et le module de chaque position. Le copy trading
 se limite au partage de signaux et de statistiques, et renvoie vers le programme Copy Trading
 de HFM pour la copie effective : le robot ne touche à aucun autre compte que celui configuré.
+
+## 4 décembre 2026 : cinq trades avant la protection des gains, gain plafonné à 5 USD
+
+La journée du 4 décembre a été arrêtée après un seul trade (+2,38 puis 0). À la demande du
+propriétaire : la protection des gains rendus n'agit qu'après `NKAP_TRADES_MIN_JOUR` (5)
+trades fermés dans la journée, la limite de perte du jour restant active dès le premier ; le
+gain visé est plafonné à `NKAP_GAIN_MAX_USD` (5 USD) en rapprochant l'objectif, ce qui réduit
+le ratio risque/gain quand la position est grande. Le robot n'entre toujours que sur signal :
+il ne force pas cinq trades par jour.
