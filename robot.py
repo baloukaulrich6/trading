@@ -169,8 +169,9 @@ def traiter_courtier(conf: dict, planificateur=None) -> None:
             jour = rapport.debut_jour(maintenant)
             # Seuls les résultats postérieurs à la mise en place de la protection comptent.
             debut = max(jour, R.debut_protection(cle_risque, maintenant))
-            bloque, motif_arret = R.protection_jour(cle_risque, jour.date().isoformat(),
-                                                    c.resultat_jour(debut), capital)
+            resultat, fermes = c.bilan_jour(debut)
+            bloque, motif_arret = R.protection_jour(cle_risque, jour.date().isoformat(), resultat, capital,
+                                                    trades=fermes)
         if bloque and _BLOCAGES_SIGNALES.get(cle_risque) != motif_arret:
             log.warning("%s : nouveaux trades bloqués (%s)", c.nom, motif_arret)
         elif not bloque and cle_risque in _BLOCAGES_SIGNALES:

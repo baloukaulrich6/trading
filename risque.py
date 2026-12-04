@@ -92,12 +92,14 @@ def debut_protection(cle: str, maintenant: datetime) -> datetime:
         return maintenant
 
 
-def protection_jour(cle: str, jour: str, resultat: float | None, capital: float) -> tuple[bool, str]:
+def protection_jour(cle: str, jour: str, resultat: float | None, capital: float,
+                    trades: int = 0) -> tuple[bool, str]:
     """Bloque les nouvelles entrées jusqu'au lendemain après une perte ou un gain rendu.
 
     `resultat` = résultat réalisé du jour + latent des positions du robot. Le meilleur
     résultat de la journée est conservé dans etat.json ; une fois déclenché, le blocage
-    tient jusqu'au jour suivant (heure de Douala).
+    tient jusqu'au jour suivant (heure de Douala). La protection des gains rendus n'agit
+    qu'après `C.TRADES_MIN_JOUR` trades fermés dans la journée ; la limite de perte, toujours.
     """
     if resultat is None or not math.isfinite(resultat):
         return True, "résultat du jour indisponible : nouvelles entrées suspendues"
@@ -114,8 +116,8 @@ def protection_jour(cle: str, jour: str, resultat: float | None, capital: float)
         if C.PERTE_JOUR > 0 and resultat <= -depart * C.PERTE_JOUR:
             suivi["verrou"] = (f"perte du jour {resultat:.2f} (au moins {C.PERTE_JOUR:.0%} du capital) : "
                                "plus de nouvelle entrée aujourd'hui")
-        elif (C.GAINS_RENDUS > 0 and suivi["pic"] > 0 and suivi["pic"] >= depart * C.GAIN_MIN_PROTEGE
-              and resultat <= suivi["pic"] * (1 - C.GAINS_RENDUS)):
+        elif (C.GAINS_RENDUS > 0 and trades >= C.TRADES_MIN_JOUR and suivi["pic"] > 0
+              and suivi["pic"] >= depart * C.GAIN_MIN_PROTEGE and resultat <= suivi["pic"] * (1 - C.GAINS_RENDUS)):
             suivi["verrou"] = (f"gains protégés : la journée est passée de +{suivi['pic']:.2f} à "
                                f"{resultat:+.2f} ; plus de nouvelle entrée aujourd'hui")
     compte["jour"] = suivi

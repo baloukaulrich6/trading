@@ -128,13 +128,36 @@ class Courtier:
         return list(positions)
 
     # ---------- informations ----------
-    def resultat_jour(self, debut: datetime) -> float | None:
-        """Résultat du robot depuis `debut` : transactions clôturées + latent des positions ouvertes."""
+    def bilan_jour(self, debut: datetime) -> tuple[float | None, int]:
+        """Résultat du robot depuis `debut` (clôturé + latent) et nombre de trades fermés."""
         transactions = mt5.history_deals_get(debut, datetime.now(timezone.utc) + timedelta(seconds=1))
         if transactions is None:
-            return None
-        realise = sum(montant_transaction(d) for d in transactions if d.magic == C.MAGIC)
-        return realise + sum(p.profit + p.swap for p in self.positions())
+            return None, 0
+        robot = [d for d in transactions if d.magic == C.MAGIC]
+        fermes = sum(1 for d in robot if getattr(d, "entry", -1) in (1, 2, 3))
+        realise = sum(montant_transaction(d) for d in robot)
+        return realise + sum(p.profit + p.swap for p in self.positions()), fermes
+
+    def resultat_jour(self, debut: datetime) -> float | None:
+        """Résultat du robot depuis `debut` : transactions clôturées + latent des positions ouvertes."""
+        return self.bilan_jour(debut)[0]
+
+    def plafonner_cible(self, symbole: str, achat: bool, volume: float, prix: float, cible: float,
+                        info, devise: str) -> float:
+        """Rapproche l'objectif pour que le gain visé ne dépasse pas NKAP_GAIN_MAX_USD."""
+        facteur = {"USD": 1, "USC": 100}.get((devise or "").upper())
+        if C.GAIN_MAX_USD <= 0 or facteur is None:
+            return cible
+        type_ordre = mt5.ORDER_TYPE_BUY if achat else mt5.ORDER_TYPE_SELL
+        gain = mt5.order_calc_profit(type_ordre, symbole, volume, prix, cible)
+        plafond = C.GAIN_MAX_USD * facteur
+        if gain is None or not isfinite(gain) or gain <= plafond:
+            return cible
+        pas = getattr(info, "trade_tick_size", 0) or info.point
+        distance = max(abs(cible - prix) * plafond / gain, distance_stop_minimale(info))
+        brut = prix + distance if achat else prix - distance
+        reduite = round((floor(brut / pas + 1e-9) if achat else ceil(brut / pas - 1e-9)) * pas, info.digits)
+        return reduite if (reduite > prix if achat else 0 < reduite < prix) else cible
 
     def dossier_commun(self) -> str | None:
         """Dossier commun du terminal MT5, où l'expert CalendrierNkap écrit le calendrier."""
@@ -256,6 +279,7 @@ class Courtier:
             stop = placer_stop(prix, prix - float(stop) if achat else float(stop) - prix, achat, info)
             risque, marge = self.cout_ordre(symbole, sens, volume, prix, stop)
             cible = objectif_position(prix, stop, sens == "achat", info)
+            cible = self.plafonner_cible(symbole, achat, volume, prix, cible, info, compte.currency)
         except ValueError as erreur:
             return False, str(erreur)
         if risque > compte.equity * C.RISQUE_PAR_TRADE:
@@ -307,6 +331,9 @@ class Courtier:
             return False, "caractéristiques du symbole indisponibles"
         try:
             cible = objectif_position(position.price_open, position.sl, achat, info)
+            compte = self.infos_compte()
+            cible = self.plafonner_cible(position.symbol, achat, position.volume, position.price_open, cible,
+                                         info, getattr(compte, "currency", ""))
             prix_sortie = self.prix_actuel(position.symbol, "vente" if achat else "achat")
         except ValueError as erreur:
             return False, str(erreur)
