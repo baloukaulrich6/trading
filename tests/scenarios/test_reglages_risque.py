@@ -20,7 +20,7 @@ def _lire(tmp_path, **reglages):
 
 def test_reglages_par_defaut(tmp_path):
     code, valeurs, _ = _lire(tmp_path)
-    assert code == 0 and [float(v) for v in valeurs[:3]] == [0.015, 0.04, 2.0] and valeurs[3] == "H4"
+    assert code == 0 and [float(v) for v in valeurs[:3]] == [0.015, 0.04, 2.0] and valeurs[3] == "M30"
 
 
 def test_reglage_petit_compte(tmp_path):

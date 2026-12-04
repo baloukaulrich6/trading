@@ -31,11 +31,11 @@ MT5_TIMEOUT_MS = int(os.getenv("MT5_TIMEOUT_MS", "").strip() or "60000")
 if MT5_TIMEOUT_MS <= 0:
     raise ValueError("MT5_TIMEOUT_MS doit être un entier positif en millisecondes.")
 
-# Unité de temps des bougies analysées : H4 par défaut pour des trades plus courts qu'en D1.
-DUREES_PERIODE = {"D1": 86400, "H4": 14400, "H1": 3600}
-PERIODE = os.getenv("NKAP_PERIODE", "H4").strip().upper() or "H4"
+# Unité de temps des bougies analysées : M30 par défaut. Modifiable à chaud depuis le tableau.
+DUREES_PERIODE = {"M15": 900, "M30": 1800, "H1": 3600, "H4": 14400, "D1": 86400}
+PERIODE = os.getenv("NKAP_PERIODE", "M30").strip().upper() or "M30"
 if PERIODE not in DUREES_PERIODE:
-    raise ValueError("NKAP_PERIODE doit valoir D1, H4 ou H1.")
+    raise ValueError("NKAP_PERIODE doit valoir " + ", ".join(DUREES_PERIODE) + ".")
 
 # Marchés suivis (noms de base, le suffixe du courtier est trouvé automatiquement)
 SYMBOLES = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD"]
@@ -51,8 +51,8 @@ MAX_POSITIONS = 4            # positions ouvertes au maximum par courtier
 SEUIL_ARRET = 0.80           # arrêt des nouveaux trades si le capital tombe sous 80 % du départ
 
 # Module Turtles (canaux de Donchian)
-TURTLES_ENTREE = 20          # cassure du plus haut / plus bas de 20 jours
-TURTLES_SORTIE = 10          # sortie sur le plus bas / plus haut de 10 jours
+TURTLES_ENTREE = int(_nombre("NKAP_CASSURE_BOUGIES", 10, 5, 60))  # cassure des N dernières bougies
+TURTLES_SORTIE = max(2, TURTLES_ENTREE // 2)                       # sortie sur le canal de N/2 bougies
 ATR_PERIODE = 20             # N = ATR sur 20 jours
 # Une seule position du robot par devise et par sens (« dollar en hausse », « euro en baisse »…).
 EXPOSITION_MAX = int(_nombre("NKAP_EXPOSITION_MAX", 1, 1, 4))

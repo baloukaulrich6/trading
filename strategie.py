@@ -39,10 +39,10 @@ def signal_entree(ligne: pd.Series):
     if ligne["regime"] == "tendance":
         if cloture > ligne["haut_entree"]:
             return {"sens": "achat", "module": TURTLES, "stop": cloture - distance,
-                    "raison": f"cassure du plus haut {C.TURTLES_ENTREE} jours"}
+                    "raison": f"cassure du plus haut {C.TURTLES_ENTREE} bougies {C.PERIODE}"}
         if cloture < ligne["bas_entree"]:
             return {"sens": "vente", "module": TURTLES, "stop": cloture + distance,
-                    "raison": f"cassure du plus bas {C.TURTLES_ENTREE} jours"}
+                    "raison": f"cassure du plus bas {C.TURTLES_ENTREE} bougies {C.PERIODE}"}
     else:
         if cloture > ligne["sma_longue"] and ligne["rsi"] < C.RSI_ACHAT:
             return {"sens": "achat", "module": CONTRARIEN, "stop": cloture - distance,
